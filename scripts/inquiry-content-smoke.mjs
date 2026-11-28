@@ -259,9 +259,53 @@ async function roleDraftCase(viewport) {
   }
 }
 
+async function representationCase(viewport) {
+  const { context, page, submissions } = await isolatedPage(viewport);
+  try {
+    const representative = page.getByRole("checkbox", { name: /arranging this on behalf of a traveler/ });
+    const who = page.locator('[name="inquiryMadeBy"]');
+    const principal = page.locator('[name="travelerOrPrincipal"]');
+    const submit = page.locator('button[type="submit"]').first();
+    await page.getByRole("button", { name: "Add route details — optional" }).click();
+    await page.locator('[name="preferredReply"]').selectOption("Signal");
+    assert.equal(await who.count(), 0);
+    assert.equal(await principal.count(), 0);
+    await representative.check();
+    assert.equal(await who.inputValue(), "Trusted representative");
+    assert.equal(await who.locator('option[value="Traveler directly"]').count(), 0);
+    await who.selectOption("Family office");
+    await principal.fill("PRIVATE REPRESENTATIVE DRAFT");
+    await representative.uncheck();
+    assert.equal(await who.count(), 0);
+    assert.equal(await principal.count(), 0);
+    await submit.click();
+    await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
+    assert.deepEqual(submissions[0].optionalDetails, { preferredReply: "Signal" });
+    await representative.check();
+    assert.equal(await who.inputValue(), "Family office");
+    assert.equal(await principal.inputValue(), "PRIVATE REPRESENTATIVE DRAFT");
+    await submit.click();
+    await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
+    assert.deepEqual(submissions[1].optionalDetails, {
+      preferredReply: "Signal", inquiryMadeBy: "Family office", travelerOrPrincipal: "PRIVATE REPRESENTATIVE DRAFT"
+    });
+    const trail = await page.evaluate(() => ({
+      events: window.localhostDataLayer,
+      local: JSON.stringify(localStorage),
+      session: JSON.stringify(sessionStorage)
+    }));
+    assert.equal(trail.events.filter(({ event }) => event === "representative_path_start").length, 1);
+    assert.doesNotMatch(JSON.stringify(trail), /PRIVATE REPRESENTATIVE DRAFT/);
+    console.log(`PASS ${viewport.width}px representation: draft restored, unchecked data excluded from submission`);
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   for (const viewport of [{ width: 375, height: 812 }, { width: 390, height: 844 }, { width: 1280, height: 720 }]) {
     await boundaryCase(viewport);
+    await representationCase(viewport);
     for (const role of ["host", "partner"]) await roleCase(viewport, role);
     await roleDraftCase(viewport);
   }

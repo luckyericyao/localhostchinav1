@@ -232,7 +232,6 @@ const travelerRepresentationDetails: DetailField[] = [
     label: "Inquiry made by",
     name: "inquiryMadeBy",
     options: [
-      "Traveler directly",
       "Trusted representative",
       "Family member",
       "Executive or personal assistant",
@@ -345,13 +344,15 @@ export function LocalhostIntakeForm({
   const routeLabel = routeInterestLabel(routeContext);
   const noteCopy = roleCopy[activeIntent];
   const optionalScope = noteCopy.detailScope;
+  const canRepresentTraveler = showRoleTabs && activeIntent === "traveler" && !compact;
+  const includesRepresentation = canRepresentTraveler && representativeInquiry;
   const activeDetailNames = new Set([
     ...fields.map((field) => field.name),
     ...replyPreferenceDetails.map((field) => field.name),
-    ...(activeIntent === "traveler" ? travelerRepresentationDetails.map((field) => field.name) : [])
+    ...(includesRepresentation ? travelerRepresentationDetails.map((field) => field.name) : [])
   ]);
   const hasVisibleDetailError = Boolean(errorDetail && (
-    detailsOpen || (activeIntent === "traveler" && representativeInquiry &&
+    detailsOpen || (includesRepresentation &&
       travelerRepresentationDetails.some((field) => field.name === errorDetail))
   ));
   const receiptName = result?.summary?.name ?? name;
@@ -404,16 +405,12 @@ export function LocalhostIntakeForm({
     form?: HTMLFormElement | null
   ) {
     setRepresentativeInquiry(enabled);
-    updateDraft("traveler", (draft) => {
-      const next = { ...draft.details };
-      if (enabled) {
-        next.inquiryMadeBy = next.inquiryMadeBy || "Trusted representative";
-      } else {
-        delete next.inquiryMadeBy;
-        delete next.travelerOrPrincipal;
-      }
-      return { ...draft, details: next };
-    });
+    if (enabled) {
+      updateDraft("traveler", (draft) => ({
+        ...draft,
+        details: { ...draft.details, inquiryMadeBy: draft.details.inquiryMadeBy ?? "Trusted representative" }
+      }));
+    }
     clearSubmissionFeedback();
 
     if (enabled && !representativePathTracked.current) {
@@ -700,7 +697,7 @@ export function LocalhostIntakeForm({
               </div>
             </fieldset>
           ) : null}
-          {activeIntent === "traveler" && !compact ? (
+          {canRepresentTraveler ? (
             <div className="representative-intake">
               <label className="representative-toggle">
                 <input
@@ -717,7 +714,7 @@ export function LocalhostIntakeForm({
                 />
                 <span>I am arranging this on behalf of a traveler</span>
               </label>
-              {representativeInquiry ? (
+              {includesRepresentation ? (
                 <div className="representative-details">
                   <p>
                     Assistants, family offices, and trusted advisers can begin.
@@ -855,13 +852,7 @@ export function LocalhostIntakeForm({
                   : "Reply preference — optional"}
               </h3>
               <div className="optional-field-grid">
-                {(activeIntent === "traveler"
-                  ? [
-                      ...(representativeInquiry ? [] : travelerRepresentationDetails),
-                      ...replyPreferenceDetails
-                    ]
-                  : replyPreferenceDetails
-                ).map((field) => (
+                {replyPreferenceDetails.map((field) => (
                   <DetailFieldInput
                     disabled={isPending}
                     field={field}

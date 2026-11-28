@@ -104,6 +104,9 @@ optional section opens when its field needs attention. Only whitespace trimming
 and email casing are normalized. Role changes retain separate in-memory notes
 and details for each role, including traveler representation. Only the
 selected role's draft, shared identity, and reply preferences are submitted.
+Traveler representation is submitted only while the "on behalf of a traveler"
+checkbox is checked; unchecking it hides those fields without erasing the
+in-memory draft.
 Draft content is not stored in the browser's persistent storage.
 
 While a submission is in flight, intake controls are disabled and the form is

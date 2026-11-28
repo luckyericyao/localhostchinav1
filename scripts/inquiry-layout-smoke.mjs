@@ -180,7 +180,10 @@ try {
       );
       assert.deepEqual(violations, [], `${path}: expanded form accessibility`);
       await representative.uncheck();
-      assert.equal(await page.locator('select[name="inquiryMadeBy"]').inputValue(), "");
+      assert.equal(await page.locator('select[name="inquiryMadeBy"]').count(), 0);
+      assert.equal(await page.locator('input[name="travelerOrPrincipal"]').count(), 0);
+      await representative.check();
+      assert.equal(await page.locator('select[name="inquiryMadeBy"]').inputValue(), "Family office");
       console.log(`PASS ${viewport.width}px ${path}: submit ${Math.round(layout.submitBottom)}px, keyboard, single representative fields, axe 0`);
     }
     await page.close();
