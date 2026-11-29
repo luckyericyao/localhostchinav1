@@ -136,6 +136,9 @@ test("a retry after email preparation keeps the reference and provider envelope"
   assert.match(fallback.message, /could not confirm direct receipt/);
   assert.equal(fallback.preparedEmail.body.includes(payload.shortNote), true);
   assert.equal(fallback.preparedEmail.subject.includes(fallback.inquiryId), true);
+  const shortDraft = new URL(fallback.mailtoHref);
+  assert.equal(shortDraft.searchParams.get("body"), fallback.preparedEmail.body.replace(/\n/g, "\r\n"));
+  assert.equal(shortDraft.searchParams.get("subject"), fallback.preparedEmail.subject);
   h.advance(5000);
   const delivered = await h.submit({ ...payload, sourcePage: "/inquiry", sourceLabel: "Header",
     optionalDetails: { avoidances: "Long stair climbs", timing: "Late autumn" } });
@@ -203,14 +206,25 @@ test("manual recovery retains a long inquiry without exposing internal response 
   ));
   const result = await h.submit({ ...payload, optionalDetails });
   assert.equal(result.delivery, "mailto");
-  assert.ok(result.mailtoHref.length > 30000, "Fixture must exercise a long email link");
   const draft = result.preparedEmail;
+  assert.ok(encodeURIComponent(draft.body).length > 30000, "Fixture must exercise a long encoded draft");
   const url = new URL(result.mailtoHref);
-  assert.equal(draft.body, url.searchParams.get("body"));
+  assert.equal(url.searchParams.has("body"), false);
+  assert.ok(result.mailtoHref.length <= 1800);
   assert.equal(draft.subject, url.searchParams.get("subject"));
   for (const value of Object.values(optionalDetails)) assert.ok(draft.body.includes(value.trim()));
   assert.equal(draft.body.includes("First-response standard (internal)"), false);
   assert.equal(JSON.stringify([h.events, h.metrics]).includes(payload.shortNote), false);
+});
+
+test("the prefill budget counts the encoded URI, not the original text length", async () => {
+  const h = harness(async () => ({ ok: false }));
+  const shortNote = "山".repeat(300);
+  const result = await h.submit({ ...payload, shortNote });
+  assert.equal(result.delivery, "mailto");
+  assert.ok(result.preparedEmail.body.length < 1800);
+  assert.equal(new URL(result.mailtoHref).searchParams.has("body"), false);
+  assert.ok(result.preparedEmail.body.includes(shortNote));
 });
 
 test("overlong traveler content is rejected rather than silently shortened", async () => {

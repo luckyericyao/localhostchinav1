@@ -71,6 +71,7 @@ const inquiryWindowMs = 60 * 60 * 1000;
 const duplicateWindowMs = 15 * 60 * 1000;
 const maxInquiriesPerWindow = 8;
 const maxRecentAttempts = 1024;
+const maxPrefilledMailtoLength = 1800;
 const declinedMessage = "We could not submit your inquiry. Please try again or email us directly.";
 
 type InquiryWindow = {
@@ -293,9 +294,10 @@ function buildInquiryEmailContent(payload: {
 }
 
 function buildMailtoHref({ body, subject }: { body: string; subject: string }) {
-  return `mailto:${localhostContactEmail}?subject=${encodeURIComponent(
-    subject
-  )}&body=${encodeURIComponent(body)}`;
+  const addressAndSubject = `mailto:${localhostContactEmail}?subject=${encodeURIComponent(subject)}`;
+  const encodedBody = encodeURIComponent(body.replace(/\r\n|\r|\n/g, "\r\n"));
+  const prefilled = `${addressAndSubject}&body=${encodedBody}`;
+  return prefilled.length <= maxPrefilledMailtoLength ? prefilled : addressAndSubject;
 }
 
 export async function submitLocalhostInquiry(

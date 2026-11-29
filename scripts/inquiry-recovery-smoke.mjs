@@ -22,7 +22,7 @@ async function isolateBeacons(context) {
   });
 }
 
-async function recoveryCase(viewport, clipboardAvailable, intentType) {
+async function recoveryCase(viewport, clipboardAvailable, intentType, longDraft = true) {
   const context = await browser.newContext({ viewport });
   try {
     await isolateBeacons(context);
@@ -59,15 +59,16 @@ async function recoveryCase(viewport, clipboardAvailable, intentType) {
           `Name: ${payload.name}`, `Reply email: ${payload.email}`,
           `Role: ${payload.intentType}`, `Intent: ${payload.shortNote}`,
           ...Object.entries(payload.optionalDetails).map(([key, value]) => `${key}: ${value}`),
-          "Long inquiry context: ".repeat(1600), "LAST DETAIL RETAINED"
+          ...(longDraft ? ["Long inquiry context: ".repeat(1600), "LAST DETAIL RETAINED"] : [])
         ].join("\n")
       };
+      const addressAndSubject = `mailto:owner@example.test?subject=${encodeURIComponent(draft.subject)}`;
       const result = {
         ok: true, delivery: "mailto", inquiryId: "LH-TEST-RECOVERY",
         message: "We could not confirm direct receipt. Your email draft is ready; send it so we can review fit, route direction, and host availability.",
         contactEmail: "owner@example.test", preparedEmail: draft,
         responseWindow: "within two working days",
-        mailtoHref: `mailto:owner@example.test?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}`
+        mailtoHref: longDraft ? addressAndSubject : `${addressAndSubject}&body=${encodeURIComponent(draft.body.replace(/\n/g, "\r\n"))}`
       };
       // Match the installed Next.js server-action response envelope.
       return route.fulfill({
@@ -91,11 +92,16 @@ async function recoveryCase(viewport, clipboardAvailable, intentType) {
     await status.getByText(/could not confirm direct receipt/).waitFor();
     assert.equal(submissionCount, 1);
     assert.equal(await status.evaluate((element) => document.activeElement === element), true);
-    assert.equal(await page.locator('button[type="submit"]').innerText(), "Email ready to send");
-    const emailLink = status.getByRole("link", { name: "Open prepared email" });
+    assert.equal(await page.locator('button[type="submit"]').innerText(), "Email draft ready");
+    const emailLink = status.getByRole("link", { name: longDraft ? "Open email app" : "Open prepared email" });
     const url = new URL(await emailLink.getAttribute("href"));
-    assert.equal(url.searchParams.get("body"), draft.body);
-    assert.ok(url.href.length > 30000, "Fixture must exercise a long email link");
+    assert.equal(url.searchParams.get("subject"), draft.subject);
+    assert.equal(url.searchParams.get("body"), longDraft ? null : draft.body.replace(/\n/g, "\r\n"));
+    assert.ok(url.href.length <= 1800);
+    if (longDraft) {
+      assert.ok(draft.body.length > 30000);
+      assert.equal(await status.getByText("Copy the full email body, then open your email app and paste it before sending.").isVisible(), true);
+    }
     assert.equal(await page.locator("#inquiry-name").inputValue(), "PRIVATE RECOVERY TEST NAME");
     assert.equal(await page.locator("#inquiry-short-note").inputValue(), "PRIVATE RECOVERY TEST INTENT");
 
@@ -106,19 +112,22 @@ async function recoveryCase(viewport, clipboardAvailable, intentType) {
       await page.screenshot({ path: resolve(directory, `inquiry-recovery-${viewport.width}.png`) });
     }
 
-    await status.getByRole("button", { name: "Copy inquiry" }).click();
-    const expected = `Subject: ${draft.subject}\n\n${draft.body}`;
+    await status.getByRole("button", { name: longDraft ? "Copy email body" : "Copy inquiry" }).click();
+    const expected = longDraft ? draft.body : `Subject: ${draft.subject}\n\n${draft.body}`;
     if (clipboardAvailable) {
-      await status.getByText("Inquiry copied. Copying does not send the email.", { exact: true }).waitFor();
+      await status.getByText(longDraft
+        ? "Email body copied. Paste it into your email before sending."
+        : "Inquiry copied. Copying does not send the email.", { exact: true }).waitFor();
       assert.equal(await page.evaluate(() => window.__recoveryClipboard), expected);
       await status.locator("summary").focus();
       await page.keyboard.press("Enter");
     } else {
       await status.getByText(/Automatic copying is unavailable/).waitFor();
     }
-    const preview = status.getByRole("textbox", { name: "Prepared email" });
+    const preview = status.getByRole("textbox", { name: longDraft ? "Prepared email body" : "Prepared email", exact: true });
     assert.equal(await preview.inputValue(), expected);
     assert.equal(await preview.getAttribute("readonly"), "");
+    if (longDraft) await status.getByText(`Subject: ${draft.subject}`, { exact: true }).waitFor();
     if (!clipboardAvailable) {
       const selection = await preview.evaluate((element) => ({
         focused: document.activeElement === element,
@@ -144,7 +153,7 @@ async function recoveryCase(viewport, clipboardAvailable, intentType) {
     for (const text of ["PRIVATE RECOVERY TEST NAME", "private-recovery@example.test", "PRIVATE RECOVERY TEST INTENT", "LAST DETAIL RETAINED"]) {
       assert.equal(telemetry.includes(text), false);
     }
-    console.log(`PASS ${viewport.width}px ${intentType}: unsent recovery, full long draft, ${clipboardAvailable ? "copy" : "manual selection"}, keyboard, axe 0, no private analytics`);
+    console.log(`PASS ${viewport.width}px ${intentType}: unsent ${longDraft ? "manual paste" : "prefilled"} recovery, full draft, ${clipboardAvailable ? "copy" : "manual selection"}, keyboard, axe 0, no private analytics`);
   } finally {
     await context.close();
   }
@@ -197,6 +206,9 @@ try {
       for (const clipboardAvailable of [true, false]) {
         await recoveryCase(viewport, clipboardAvailable, intentType);
       }
+    }
+    for (const clipboardAvailable of [true, false]) {
+      await recoveryCase(viewport, clipboardAvailable, "traveler", false);
     }
   }
   for (const delivery of ["email", "duplicate"]) await submittedCase(delivery);

@@ -129,13 +129,15 @@ responses. These fixtures do not prove real email delivery.
 
 Manual recovery does not confirm receipt of the original request: a provider
 timeout can have an uncertain outcome. Its email draft is explicitly unsent.
-The visitor chooses whether to open the
-prepared email or copy its full subject and body; the site does not launch an
-email client automatically or claim that a prepared draft was delivered. Long
-inquiries remain available in a read-only preview independently of mail-client
-URL handling. If clipboard access is unavailable, the preview opens with its
-text selected. This draft contains the normalized inquiry fields, not internal
-response instructions, and is not persisted in browser storage or analytics.
+The site does not launch an email client automatically or claim that a prepared
+draft was delivered. Short drafts can open with the body prefilled. When the
+encoded link would exceed the site's 1,800-character budget, the link includes
+only the address and subject; the visitor copies and pastes the complete body.
+The full draft remains available in a read-only preview independently of
+mail-client URL handling. If clipboard access is unavailable, the preview opens
+with its copyable text selected. This draft contains the normalized inquiry
+fields, not internal response instructions, and is not persisted in browser
+storage or analytics.
 Run `pnpm run inquiry:recovery` against a local or deployed server to exercise
 these states with every submission intercepted before it reaches the backend.
 

@@ -537,7 +537,7 @@ export function LocalhostIntakeForm({
         ? "Preparing..."
         : result?.ok
           ? result.delivery === "mailto"
-            ? "Email ready to send"
+            ? "Email draft ready"
             : "Inquiry submitted"
           : submitLabel(activeIntent)}
     </button>
@@ -944,12 +944,15 @@ function PreparedInquiryEmail({
   const draftId = useId();
   const previewRef = useRef<HTMLDetailsElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const emailText = `Subject: ${draft.subject}\n\n${draft.body}`;
+  const requiresPaste = !new URL(mailtoHref).searchParams.has("body");
+  const emailText = requiresPaste ? draft.body : `Subject: ${draft.subject}\n\n${draft.body}`;
 
   async function copyInquiry() {
     try {
       await navigator.clipboard.writeText(emailText);
-      setCopyMessage("Inquiry copied. Copying does not send the email.");
+      setCopyMessage(requiresPaste
+        ? "Email body copied. Paste it into your email before sending."
+        : "Inquiry copied. Copying does not send the email.");
     } catch {
       if (previewRef.current) previewRef.current.open = true;
       textRef.current?.focus();
@@ -960,16 +963,19 @@ function PreparedInquiryEmail({
 
   return (
     <div className="inquiry-email-recovery">
+      {requiresPaste ? <p>Copy the full email body, then open your email app and paste it before sending.</p> : null}
       <div className="inline-actions">
-        <a className="text-link" href={mailtoHref}>Open prepared email</a>
+        {!requiresPaste ? <a className="text-link" href={mailtoHref}>Open prepared email</a> : null}
         <button className="text-button" onClick={copyInquiry} type="button">
-          Copy inquiry
+          {requiresPaste ? "Copy email body" : "Copy inquiry"}
         </button>
+        {requiresPaste ? <a className="text-link" href={mailtoHref}>Open email app</a> : null}
       </div>
       <details ref={previewRef}>
         <summary>Review email text</summary>
+        {requiresPaste ? <p>Subject: {draft.subject}</p> : null}
         <label htmlFor={draftId}>
-          <span>Prepared email</span>
+          <span>{requiresPaste ? "Prepared email body" : "Prepared email"}</span>
           <textarea id={draftId} readOnly ref={textRef} rows={8} value={emailText} />
         </label>
       </details>
