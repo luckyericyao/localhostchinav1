@@ -34,6 +34,7 @@ type DetailField = {
 };
 
 type RoleDraft = { shortNote: string; details: Record<string, string> };
+type InquiryReceipt = Extract<LocalhostInquiryResult, { ok: true }> & { submittedRouteInterest?: string };
 
 const subscribeToHydration = () => () => {};
 const shortNoteLimitLabel = inquiryTextLimits.shortNote.toLocaleString("en-US");
@@ -46,6 +47,10 @@ const routeLabels: Record<Exclude<LocalhostRouteContext, "china-general">, strin
   shanxi: "Shanxi",
   shaolin: "Shaolin"
 };
+const namedRouteInterests = [
+  routeLabels.shanxi, routeLabels.shaolin, routeLabels.huizhou,
+  routeLabels.shanghai, routeLabels.beijing, routeLabels.chengdu
+];
 
 const roleCopy: Record<LocalhostIntentType, { detailScope: string; helper: string; label: string }> = {
   host: {
@@ -94,7 +99,7 @@ const travelerDetails: DetailField[] = [
     helper: "Choose a route if one already feels right.",
     label: "Route interest",
     name: "routeInterest",
-    options: ["Shanxi", "Shaolin", "Huizhou", "Shanghai", "Beijing — future route", "Chengdu — future route", "Not sure yet"],
+    options: [...namedRouteInterests, "Not sure yet"],
     type: "select"
   },
   {
@@ -325,7 +330,7 @@ export function LocalhostIntakeForm({
     partner: { shortNote: intentType === "partner" ? defaultMessage : "", details: {} }
   }));
   const [replyDetails, setReplyDetails] = useState<Record<string, string>>({});
-  const [result, setResult] = useState<Extract<LocalhostInquiryResult, { ok: true }> | null>(null);
+  const [result, setResult] = useState<InquiryReceipt | null>(null);
   const [representativeInquiry, setRepresentativeInquiry] = useState(false);
   const [formOpenedAt] = useState(() => performance.now());
   const [validationAttempt, setValidationAttempt] = useState(0);
@@ -513,7 +518,13 @@ export function LocalhostIntakeForm({
           return;
         }
 
-        setResult(response);
+        const selectedInterest = validatedFields.value.optionalDetails.routeInterest;
+        setResult({
+          ...response,
+          submittedRouteInterest: activeIntent === "traveler" && namedRouteInterests.includes(selectedInterest)
+            ? selectedInterest
+            : undefined
+        });
         if (response.delivery === "duplicate") {
           trackLocalhostEvent("inquiry_duplicate", form);
         } else if (response.delivery === "mailto") {
@@ -902,6 +913,9 @@ export function LocalhostIntakeForm({
             {receiptName} / {receiptIntent.charAt(0).toUpperCase() + receiptIntent.slice(1)} / {receiptEmail}
             {receiptRouteLabel ? ` / ${receiptRouteLabel}` : null}
           </p>
+          {!receiptRouteLabel && receiptIntent === "traveler" && result.submittedRouteInterest ? (
+            <p className="response-expectation">Route interest: {result.submittedRouteInterest}</p>
+          ) : null}
           {result.inquiryId ? (
             <p className="inquiry-reference">Reference: {result.inquiryId}</p>
           ) : null}

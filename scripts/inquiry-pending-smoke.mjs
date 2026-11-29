@@ -10,7 +10,7 @@ const browser = await chromium.launch({
   headless: true
 });
 
-async function pendingCase(viewport, intentType, outcome, routeContext) {
+async function pendingCase(viewport, intentType, outcome, routeContext, generalChoice = "Huizhou") {
   const general = routeContext === "china-general";
   const entryPath = general ? "/china" : `/china/${routeContext}`;
   const entryLabel = general ? "Localhost China page" : "Inquiry page";
@@ -103,11 +103,11 @@ async function pendingCase(viewport, intentType, outcome, routeContext) {
       assert.equal((await page.locator("#short-note-hint").innerText()).includes("Your route is selected"), !general);
       assert.equal(await roles.count(), general ? 1 : 0);
       if (general) {
-        await routeInterest.selectOption("Huizhou");
+        await routeInterest.selectOption(generalChoice);
         await roles.getByRole("button", { name: "Host", exact: true }).click();
         assert.equal(await roles.getByRole("button", { name: "Host", exact: true }).getAttribute("aria-pressed"), "true");
         await roles.getByRole("button", { name: "Traveler", exact: true }).click();
-        assert.equal(await routeInterest.inputValue(), "Huizhou");
+        assert.equal(await routeInterest.inputValue(), generalChoice);
       }
     }
     const detailName = intentType === "traveler" ? "foodPreferences" : intentType === "host" ? "knowledgeAreas" : "organization";
@@ -152,7 +152,7 @@ async function pendingCase(viewport, intentType, outcome, routeContext) {
       assert.equal(submissions[0].sourceLabel, entryLabel);
       assert.equal(await form.getAttribute("data-track-source"), entryLabel);
       assert.equal(await form.getAttribute("data-track-route"), routeContext);
-      assert.equal(submissions[0].optionalDetails.routeInterest, general ? "Huizhou" : "Shanxi");
+      assert.equal(submissions[0].optionalDetails.routeInterest, general ? generalChoice : "Shanxi");
     }
     assert.equal(submissions[0].optionalDetails[detailName], "PRIVATE OPTIONAL CONTEXT");
     assert.equal(submissions[0].optionalDetails.preferredReply, "Signal");
@@ -201,6 +201,8 @@ async function pendingCase(viewport, intentType, outcome, routeContext) {
       if (general) assert.doesNotMatch(receiptCopy, /China general/);
       else assert.match(receiptCopy, / \/ Shanxi/);
     }
+    const shownInterest = await receipt.locator("p").filter({ hasText: /^Route interest: / }).allTextContents();
+    assert.deepEqual(shownInterest, general && generalChoice !== "Not sure yet" ? [`Route interest: ${generalChoice}`] : []);
     if (process.env.SCREENSHOT_DIR && intentType === "traveler" && outcome === "email" && !routeContext) {
       const directory = resolve(process.env.SCREENSHOT_DIR);
       await mkdir(directory, { recursive: true });
@@ -235,6 +237,8 @@ try {
   }
   await pendingCase({ width: 390, height: 844 }, "traveler", "email", "shanxi");
   await pendingCase({ width: 390, height: 844 }, "traveler", "email", "china-general");
+  await pendingCase({ width: 390, height: 844 }, "traveler", "email", "china-general", "Not sure yet");
+  await pendingCase({ width: 1280, height: 720 }, "traveler", "mailto", "china-general", "Beijing — future route");
 } finally {
   await browser.close();
 }
