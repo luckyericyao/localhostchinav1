@@ -131,8 +131,9 @@ Manual recovery does not confirm receipt of the original request: a provider
 timeout can have an uncertain outcome. Its email draft is explicitly unsent.
 The site does not launch an email client automatically or claim that a prepared
 draft was delivered. Short drafts can open with the body prefilled. When the
-encoded link would exceed the site's 1,800-character budget, the link includes
-only the address and subject; the visitor copies and pastes the complete body.
+encoded link would exceed the site's 1,800-character budget, or the body
+cannot be URL-encoded, the link includes only the address and subject. The
+visitor copies and pastes the complete body.
 The full draft remains available in a read-only preview independently of
 mail-client URL handling. If clipboard access is unavailable, the preview opens
 with its copyable text selected. This draft contains the normalized inquiry

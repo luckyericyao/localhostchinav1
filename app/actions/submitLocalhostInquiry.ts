@@ -295,9 +295,14 @@ function buildInquiryEmailContent(payload: {
 
 function buildMailtoHref({ body, subject }: { body: string; subject: string }) {
   const addressAndSubject = `mailto:${localhostContactEmail}?subject=${encodeURIComponent(subject)}`;
-  const encodedBody = encodeURIComponent(body.replace(/\r\n|\r|\n/g, "\r\n"));
-  const prefilled = `${addressAndSubject}&body=${encodedBody}`;
-  return prefilled.length <= maxPrefilledMailtoLength ? prefilled : addressAndSubject;
+  try {
+    const encodedBody = encodeURIComponent(body.replace(/\r\n|\r|\n/g, "\r\n"));
+    const prefilled = `${addressAndSubject}&body=${encodedBody}`;
+    return prefilled.length <= maxPrefilledMailtoLength ? prefilled : addressAndSubject;
+  } catch (error) {
+    if (!(error instanceof URIError)) throw error;
+    return addressAndSubject;
+  }
 }
 
 export async function submitLocalhostInquiry(

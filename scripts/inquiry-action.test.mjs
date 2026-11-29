@@ -227,6 +227,30 @@ test("the prefill budget counts the encoded URI, not the original text length", 
   assert.ok(result.preparedEmail.body.includes(shortNote));
 });
 
+test("unencodable inquiry text still returns a full manual draft and its reference", async () => {
+  const h = harness(async () => ({ ok: false }));
+  const shortNote = "A pasted broken character: \ud800. Keep the ending.";
+  const result = await h.submit({ ...payload, shortNote });
+  assert.equal(result.delivery, "mailto");
+  assert.ok(result.preparedEmail.body.includes(shortNote));
+  assert.equal(result.summary.shortNote, shortNote);
+  assert.equal(new URL(result.mailtoHref).searchParams.has("body"), false);
+  assert.equal(new URL(result.mailtoHref).searchParams.get("subject"), result.preparedEmail.subject);
+  assert.ok(result.preparedEmail.subject.includes(result.inquiryId));
+  assert.equal(h.events.filter(({ event }) => event === "delivery_fallback").length, 1);
+  assert.doesNotMatch(JSON.stringify([h.events, h.metrics]), /Keep the ending/);
+});
+
+test("well-formed Chinese and emoji still prefill a short recovery message", async () => {
+  const h = harness(async () => ({ ok: false }));
+  const shortNote = "\u5c71\u897f \u{1f3d4} & family\nNext spring.";
+  const result = await h.submit({ ...payload, shortNote });
+  assert.equal(result.delivery, "mailto");
+  assert.ok(result.preparedEmail.body.includes(shortNote));
+  const body = new URL(result.mailtoHref).searchParams.get("body");
+  assert.equal(body, result.preparedEmail.body.replace(/\n/g, "\r\n"));
+});
+
 test("overlong traveler content is rejected rather than silently shortened", async () => {
   let calls = 0;
   const h = harness(async () => { calls += 1; return accepted; });
