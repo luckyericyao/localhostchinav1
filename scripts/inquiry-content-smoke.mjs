@@ -302,9 +302,29 @@ async function representationCase(viewport) {
   }
 }
 
+async function foldedBrowserDetailCase(viewport) {
+  const { context, page, submissions } = await isolatedPage(viewport);
+  try {
+    await page.getByRole("button", { name: "Add route details — optional" }).click();
+    const timing = page.locator('input[name="timing"]');
+    await timing.evaluate((element) => { element.value = "Next spring"; });
+    await page.getByRole("button", { name: "Hide route details" }).click();
+    assert.equal(await timing.count(), 0);
+    await page.locator('button[type="submit"]').first().click();
+    await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
+    assert.equal(submissions[0].optionalDetails.timing, "Next spring");
+    await page.getByRole("button", { name: "Add route details — optional" }).click();
+    assert.equal(await timing.inputValue(), "Next spring");
+    console.log(`PASS ${viewport.width}px browser-filled optional value retained when folded and submitted`);
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   for (const viewport of [{ width: 375, height: 812 }, { width: 390, height: 844 }, { width: 1280, height: 720 }]) {
     await boundaryCase(viewport);
+    await foldedBrowserDetailCase(viewport);
     await representationCase(viewport);
     for (const role of ["host", "partner"]) await roleCase(viewport, role);
     await roleDraftCase(viewport);

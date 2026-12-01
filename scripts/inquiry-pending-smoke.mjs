@@ -111,17 +111,24 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
       }
     }
     const detailName = intentType === "traveler" ? "foodPreferences" : intentType === "host" ? "knowledgeAreas" : "organization";
+    const expectedDetail = browserOnlyFill ? "PRIVATE BROWSER OPTIONAL CONTEXT" : "PRIVATE OPTIONAL CONTEXT";
+    const expectedReply = browserOnlyFill ? "PRIVATE BROWSER REPLY CONTEXT" : "PRIVATE REPLY CONTEXT";
+    const expectedChannel = browserOnlyFill ? "WhatsApp" : "Signal";
     await page.locator(`[name="${detailName}"]`).fill("PRIVATE OPTIONAL CONTEXT");
     await page.locator('select[name="preferredReply"]').selectOption("Signal");
     await page.locator('input[name="replyDetails"]').fill("PRIVATE REPLY CONTEXT");
 
     if (browserOnlyFill) {
       // Model browser-written values without dispatching input or change events.
-      await page.evaluate(() => {
+      await page.evaluate(({ detailName, expectedDetail, expectedReply, expectedChannel }) => {
         document.getElementById("inquiry-name").value = "  PRIVATE PENDING TEST  ";
         document.getElementById("inquiry-email").value = "Private-Pending@Example.Test";
         document.getElementById("inquiry-short-note").value = "PRIVATE PENDING INTENT";
-      });
+        const controls = document.querySelector("form[data-inquiry-form]").elements;
+        controls.namedItem(detailName).value = expectedDetail;
+        controls.namedItem("replyDetails").value = expectedReply;
+        controls.namedItem("preferredReply").value = expectedChannel;
+      }, { detailName, expectedDetail, expectedReply, expectedChannel });
     }
     await page.locator('button[type="submit"]').first().click();
     await page.waitForFunction(() => document.querySelector('button[type="submit"]')?.textContent === "Preparing...");
@@ -133,6 +140,8 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
     assert.equal(await form.getAttribute("aria-busy"), "true");
     assert.equal(await page.locator("#inquiry-name").inputValue(), "  PRIVATE PENDING TEST  ");
     assert.equal(await page.locator("#inquiry-email").inputValue(), "Private-Pending@Example.Test");
+    assert.equal(await page.locator(`[name="${detailName}"]`).inputValue(), expectedDetail);
+    assert.equal(await page.locator('[name="replyDetails"]').inputValue(), expectedReply);
     await page.addScriptTag({ content: axe.source });
     assert.deepEqual(await page.evaluate(async () =>
       (await window.axe.run(document)).violations.map(({ id, nodes }) => ({
@@ -154,12 +163,13 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
       assert.equal(await form.getAttribute("data-track-route"), routeContext);
       assert.equal(submissions[0].optionalDetails.routeInterest, general ? generalChoice : "Shanxi");
     }
-    assert.equal(submissions[0].optionalDetails[detailName], "PRIVATE OPTIONAL CONTEXT");
-    assert.equal(submissions[0].optionalDetails.preferredReply, "Signal");
+    assert.equal(submissions[0].optionalDetails[detailName], expectedDetail);
+    assert.equal(submissions[0].optionalDetails.preferredReply, expectedChannel);
+    assert.equal(submissions[0].optionalDetails.replyDetails, expectedReply);
     assert.equal(await form.getAttribute("aria-busy"), "false");
     assert.equal(await page.locator("#inquiry-name").isDisabled(), false);
     assert.equal(await page.locator(`[name="${detailName}"]`).isDisabled(), false);
-    assert.equal(await page.locator('input[name="replyDetails"]').inputValue(), "PRIVATE REPLY CONTEXT");
+    assert.equal(await page.locator('input[name="replyDetails"]').inputValue(), expectedReply);
 
     if (retryMessages[outcome]) {
       const error = page.locator("#inquiry-error");
@@ -212,10 +222,10 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
     assert.equal(await page.locator('button[type="submit"]').first().isDisabled(), true);
     assert.equal(await page.locator('button[type="submit"]').last().isDisabled(), true);
     assert.equal(await page.locator("#inquiry-name").inputValue(), "  PRIVATE PENDING TEST  ");
-    assert.equal(await page.locator(`[name="${detailName}"]`).inputValue(), "PRIVATE OPTIONAL CONTEXT");
+    assert.equal(await page.locator(`[name="${detailName}"]`).inputValue(), expectedDetail);
     const events = await page.evaluate(() => window.localhostDataLayer || []);
     const telemetry = JSON.stringify(events);
-    for (const value of ["PRIVATE PENDING TEST", "private-pending@example.test", "PRIVATE PENDING INTENT", "PRIVATE OPTIONAL CONTEXT", "PRIVATE REPLY CONTEXT"]) {
+    for (const value of ["PRIVATE PENDING TEST", "private-pending@example.test", "PRIVATE PENDING INTENT", expectedDetail, expectedReply]) {
       assert.equal(telemetry.includes(value), false);
     }
     await page.locator("#inquiry-short-note").fill("Revised draft after receipt");

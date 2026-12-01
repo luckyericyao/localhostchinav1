@@ -392,12 +392,16 @@ export function LocalhostIntakeForm({
     setResult(null);
   }
 
-  function updateDetail(name: string, value: string) {
+  function saveDetail(name: string, value: string) {
     if (replyPreferenceDetails.some((field) => field.name === name)) {
       setReplyDetails((current) => ({ ...current, [name]: value }));
     } else {
       updateDraft(activeIntent, (draft) => ({ ...draft, details: { ...draft.details, [name]: value } }));
     }
+  }
+
+  function updateDetail(name: string, value: string) {
+    saveDetail(name, value);
     clearSubmissionFeedback();
   }
 
@@ -424,10 +428,19 @@ export function LocalhostIntakeForm({
     }
   }
 
-  function filteredDetails() {
-    return Object.fromEntries(
-      Object.entries(optionalDetails).filter(([key, value]) => activeDetailNames.has(key) && value.trim())
-    );
+  function captureDetails(form: HTMLFormElement) {
+    const submittedDetails: Record<string, string> = {};
+    for (const name of activeDetailNames) {
+      const saved = optionalDetails[name] ?? "";
+      const control = form.elements.namedItem(name);
+      const editable = control instanceof HTMLInputElement ||
+        control instanceof HTMLTextAreaElement || control instanceof HTMLSelectElement;
+      // Folded fields and the locked route still use their saved draft values.
+      const value = editable && !control.disabled ? control.value : saved;
+      if (value !== saved) saveDetail(name, value);
+      if (value.trim()) submittedDetails[name] = value;
+    }
+    return submittedDetails;
   }
 
   function showValidationError(
@@ -475,7 +488,7 @@ export function LocalhostIntakeForm({
       updateDraft(activeIntent, (draft) => ({ ...draft, shortNote: submitted.shortNote }));
     }
     clearSubmissionFeedback();
-    const validatedFields = readInquiryFields({ ...submitted, optionalDetails: filteredDetails() });
+    const validatedFields = readInquiryFields({ ...submitted, optionalDetails: captureDetails(form) });
     if (!validatedFields.ok) {
       const { field, detailKey, message } = validatedFields.error;
       showValidationError(message, field === "details" ? null : field, form, detailKey);
@@ -780,7 +793,10 @@ export function LocalhostIntakeForm({
         className="optional-toggle"
         data-track-event="optional_details"
         disabled={isPending}
-        onClick={() => setDetailsOpen((open) => !open)}
+        onClick={(event) => {
+          if (detailsOpen && event.currentTarget.form) captureDetails(event.currentTarget.form);
+          setDetailsOpen((open) => !open);
+        }}
         type="button"
       >
         {detailsOpen ? `Hide ${optionalScope} details` : `Add ${optionalScope} details — optional`}
