@@ -177,6 +177,7 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
       assert.match(await error.innerText(), retryMessages[outcome]);
       await page.waitForFunction(() => document.activeElement?.id === "inquiry-error");
       const emailContact = error.getByRole("link", { name: "Email Localhost" });
+      const review = form.getByText("Review inquiry text", { exact: true });
       if (["network-error", "unconfigured", "incomplete", "incomplete-draft"].includes(outcome)) {
         assert.equal(await emailContact.isVisible(), true);
         const href = await emailContact.getAttribute("href");
@@ -185,8 +186,27 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
         assert.ok((await emailContact.boundingBox()).height >= 44);
         await page.keyboard.press("Tab");
         assert.equal(await emailContact.evaluate((element) => document.activeElement === element), true);
+        assert.equal(await review.count(), 1, "Unconfirmed inquiries must offer a complete text preview");
+        assert.equal(await review.evaluate((element) => element.parentElement.open), false);
+        await page.keyboard.press("Tab");
+        assert.equal(await review.evaluate((element) => document.activeElement === element), true);
+        await page.keyboard.press("Enter");
+        const copy = form.getByRole("textbox", { name: "Inquiry text to copy" });
+        assert.equal(await copy.getAttribute("readonly"), "");
+        const text = await copy.inputValue();
+        for (const fragment of [
+          "An earlier form attempt was not confirmed.",
+          "Name: PRIVATE PENDING TEST",
+          "Reply email: private-pending@example.test",
+          "PRIVATE PENDING INTENT",
+          expectedDetail,
+          expectedReply,
+          `Preferred reply: ${expectedChannel}`
+        ]) assert.ok(text.includes(fragment), fragment);
+        assert.doesNotMatch(text, /Reference:|Provider|Source label|Source page/);
       } else {
         assert.equal(await emailContact.count(), 0, "Rate or abuse rejections are not delivery failures");
+        assert.equal(await review.count(), 0);
       }
       assert.equal(await page.getByRole("region", { name: "Inquiry result" }).count(), 0);
       assert.equal(await form.locator('[aria-invalid="true"]').count(), 0, "A failed request must not blame a valid field");
@@ -195,6 +215,7 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
       assert.equal(await page.locator("#inquiry-short-note").inputValue(), "PRIVATE PENDING INTENT");
       await page.locator('button[type="submit"]').last().click();
       await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
+      assert.equal(await review.count(), 0);
       assert.equal(submissions.length, 2);
       for (const field of ["name", "email", "intentType", "shortNote", "optionalDetails", "routeContext"]) {
         assert.deepEqual(submissions[1][field], submissions[0][field], `Retry changed ${field}`);

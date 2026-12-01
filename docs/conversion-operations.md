@@ -139,8 +139,13 @@ mail-client URL handling. If clipboard access is unavailable, the preview opens
 with its copyable text selected. This draft contains the normalized inquiry
 fields, not internal response instructions, and is not persisted in browser
 storage or analytics.
-Run `pnpm run inquiry:recovery` against a local or deployed server to exercise
-these states with every submission intercepted before it reaches the backend.
+
+If a valid form attempt has no usable confirmation, visitors can open a
+read-only copy of the submitted details beside the direct email link. The link
+does not include inquiry text. This copy has no invented receipt reference and
+does not count as a submitted inquiry.
+Run `pnpm run inquiry:recovery` and `pnpm run inquiry:pending` locally to
+exercise these states with submissions intercepted before they reach the backend.
 
 The funnel report's provider acceptance rate is calculated as:
 

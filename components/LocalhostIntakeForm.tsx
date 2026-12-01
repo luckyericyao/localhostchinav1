@@ -316,7 +316,7 @@ export function LocalhostIntakeForm({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
-  const [offerEmailContact, setOfferEmailContact] = useState(false);
+  const [recoveryText, setRecoveryText] = useState("");
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<
     "email" | "name" | "shortNote" | null
@@ -386,7 +386,7 @@ export function LocalhostIntakeForm({
 
   function clearSubmissionFeedback() {
     setError("");
-    setOfferEmailContact(false);
+    setRecoveryText("");
     setErrorField(null);
     setErrorDetail(null);
     setResult(null);
@@ -459,16 +459,16 @@ export function LocalhostIntakeForm({
     trackLocalhostEvent("validation_error", form);
   }
 
-  function showFormError(message: string, offerContact = false) {
+  function showFormError(message: string, copy = "") {
     setError(message);
-    setOfferEmailContact(offerContact);
+    setRecoveryText(copy);
     setErrorField(null);
     setErrorDetail(null);
     setValidationAttempt((attempt) => attempt + 1);
   }
 
-  function showSubmissionError(form: HTMLFormElement) {
-    showFormError("We could not confirm receipt. Your details are still here. You can retry or check with us by email.", true);
+  function showSubmissionError(form: HTMLFormElement, copy: string) {
+    showFormError("We could not confirm receipt. Your details are still here. You can retry or check with us by email.", copy);
     trackLocalhostEvent("inquiry_error", form);
   }
 
@@ -501,20 +501,39 @@ export function LocalhostIntakeForm({
       return;
     }
 
+    const submittedFields = validatedFields.value;
+
+    function buildRecoveryText() {
+      const { name, email, shortNote, optionalDetails } = submittedFields;
+      const details = [...fields, ...travelerRepresentationDetails, ...replyPreferenceDetails]
+        .flatMap(({ label, name }) => optionalDetails[name] ? [`${label}: ${optionalDetails[name]}`] : []);
+      return [
+        "Localhost inquiry",
+        "An earlier form attempt was not confirmed.",
+        `Inquiry type: ${activeIntent}`,
+        `Name: ${name}`,
+        `Reply email: ${email}`,
+        ...(routeLabel && !optionalDetails.routeInterest ? [`Route interest: ${routeLabel}`] : []),
+        "",
+        shortNote,
+        ...(details.length ? ["", "Additional details:", ...details] : [])
+      ].join("\n");
+    }
+
     trackLocalhostEvent("inquiry_submit_attempt", form);
 
     startTransition(async () => {
       try {
         const response = await submitLocalhostInquiry({
-          email: validatedFields.value.email,
+          email: submittedFields.email,
           formElapsedMs: performance.now() - formOpenedAt,
           honeypot,
           intentType: activeIntent,
-          name: validatedFields.value.name,
-          optionalDetails: validatedFields.value.optionalDetails,
+          name: submittedFields.name,
+          optionalDetails: submittedFields.optionalDetails,
           routeContext,
           sessionId: getAnonymousSessionId(),
-          shortNote: validatedFields.value.shortNote,
+          shortNote: submittedFields.shortNote,
           sourceLabel,
           sourcePage
         });
@@ -525,7 +544,7 @@ export function LocalhostIntakeForm({
             showValidationError(response.message, field === "details" ? null : field, form, detailKey);
             return;
           }
-          showFormError(response.message, response.errorCode === "delivery_unconfigured");
+          showFormError(response.message, response.errorCode === "delivery_unconfigured" ? buildRecoveryText() : "");
           return;
         }
 
@@ -533,11 +552,11 @@ export function LocalhostIntakeForm({
           response.delivery === "mailto" && (!response.mailtoHref?.startsWith("mailto:") ||
             !response.preparedEmail?.body || !response.preparedEmail?.subject)
         )) {
-          showSubmissionError(form);
+          showSubmissionError(form, buildRecoveryText());
           return;
         }
 
-        const selectedInterest = validatedFields.value.optionalDetails.routeInterest;
+        const selectedInterest = submittedFields.optionalDetails.routeInterest;
         setResult({
           ...response,
           submittedRouteInterest: activeIntent === "traveler" && namedRouteInterests.includes(selectedInterest)
@@ -552,7 +571,7 @@ export function LocalhostIntakeForm({
           trackLocalhostEvent("inquiry_sent", form);
         }
       } catch {
-        showSubmissionError(form);
+        showSubmissionError(form, buildRecoveryText());
       }
     });
   }
@@ -906,21 +925,28 @@ export function LocalhostIntakeForm({
       ) : null}
 
       {error && !errorField && !hasVisibleDetailError ? (
-        <p
-          className="form-status form-status--error"
-          id="inquiry-error"
-          ref={errorRef}
-          role="alert"
-          tabIndex={-1}
-        >
-          {error}
-          {offerEmailContact && contactHref ? (
-            <>
-              <br />
-              <a className="text-link inquiry-error-contact" href={contactHref}>Email Localhost</a>
-            </>
+        <div className="form-status form-status--error">
+          <p id="inquiry-error" ref={errorRef} role="alert" tabIndex={-1}>
+            {error}
+            {recoveryText && contactHref ? (
+              <>
+                <br />
+                <a className="text-link inquiry-error-contact" href={contactHref}>Email Localhost</a>
+              </>
+            ) : null}
+          </p>
+          {recoveryText ? (
+            <div className="inquiry-email-recovery">
+              <details>
+                <summary>Review inquiry text</summary>
+                <label>
+                  <span>Inquiry text to copy</span>
+                  <textarea readOnly rows={8} value={recoveryText} />
+                </label>
+              </details>
+            </div>
           ) : null}
-        </p>
+        </div>
       ) : null}
 
       {result?.ok ? (

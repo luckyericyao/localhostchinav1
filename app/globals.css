@@ -3430,6 +3430,7 @@ a.text-link {
 }
 
 .inquiry-email-recovery summary:focus-visible,
+.form-status #inquiry-error:focus-visible,
 .form-status[tabindex="-1"]:focus-visible {
   outline: 2px solid var(--wine);
   outline-offset: 4px;
