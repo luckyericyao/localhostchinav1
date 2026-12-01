@@ -196,12 +196,16 @@ async function roleDraftCase(viewport) {
     await representative.check();
     await page.locator('input[name="travelerOrPrincipal"]').fill("PRIVATE PRINCIPAL FIXTURE");
     await page.getByRole("button", { name: "Add route details — optional" }).click();
-    await hostStyle.fill("PRIVATE TRAVELER PREFERENCE");
     await reply.selectOption("Signal");
+    await hostStyle.evaluate((element) => { element.value = "PRIVATE TRAVELER PREFERENCE"; });
+    await note.evaluate((element) => { element.value = "PRIVATE BROWSER TRAVELER INTENT"; });
+    const email = page.locator("#inquiry-email");
+    await email.evaluate((element) => { element.value = "Private-Content@Example.Test"; });
 
     await choose("Host");
     assert.equal(await note.inputValue(), "", "A traveler note must not become a host application");
     assert.equal(await hostStyle.inputValue(), "", "Identical field keys must not share role-specific text");
+    assert.equal(await email.inputValue(), "Private-Content@Example.Test", "Shared browser-filled identity must survive a role switch");
     await note.fill("PRIVATE HOST INTENT");
     await hostStyle.fill("PRIVATE HOST STYLE");
     await city.fill("PRIVATE HOST CITY");
@@ -213,7 +217,7 @@ async function roleDraftCase(viewport) {
     await page.locator('input[name="organization"]').fill("PRIVATE PARTNER ORGANIZATION");
 
     await choose("Traveler");
-    assert.equal(await note.inputValue(), "PRIVATE CONTENT INTENT");
+    assert.equal(await note.inputValue(), "PRIVATE BROWSER TRAVELER INTENT");
     assert.equal(await hostStyle.inputValue(), "PRIVATE TRAVELER PREFERENCE");
     assert.equal(await representative.isChecked(), true);
     assert.equal(await page.locator('input[name="travelerOrPrincipal"]').inputValue(), "PRIVATE PRINCIPAL FIXTURE");
@@ -237,7 +241,7 @@ async function roleDraftCase(viewport) {
     await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
 
     assert.deepEqual(submissions.map(({ intentType, shortNote, optionalDetails }) => ({ intentType, shortNote, optionalDetails })), [
-      { intentType: "traveler", shortNote: "PRIVATE CONTENT INTENT", optionalDetails: {
+      { intentType: "traveler", shortNote: "PRIVATE BROWSER TRAVELER INTENT", optionalDetails: {
         inquiryMadeBy: "Trusted representative", travelerOrPrincipal: "PRIVATE PRINCIPAL FIXTURE",
         hostStyle: "PRIVATE TRAVELER PREFERENCE", preferredReply: "Signal"
       } },
@@ -250,7 +254,7 @@ async function roleDraftCase(viewport) {
     ]);
     assert.ok(submissions.every(({ name, email }) => name === "PRIVATE CONTENT TEST" && email === "private-content@example.test"));
     const storageAndTelemetry = await page.evaluate(() => JSON.stringify({ local: localStorage, session: sessionStorage, events: window.localhostDataLayer }));
-    for (const fixture of ["PRIVATE PRINCIPAL FIXTURE", "PRIVATE TRAVELER PREFERENCE", "PRIVATE HOST INTENT", "PRIVATE HOST CITY", "PRIVATE PARTNER INTENT", "PRIVATE PARTNER ORGANIZATION"]) {
+    for (const fixture of ["PRIVATE PRINCIPAL FIXTURE", "PRIVATE BROWSER TRAVELER INTENT", "PRIVATE TRAVELER PREFERENCE", "PRIVATE HOST INTENT", "PRIVATE HOST CITY", "PRIVATE PARTNER INTENT", "PRIVATE PARTNER ORGANIZATION"]) {
       assert.ok(!storageAndTelemetry.includes(fixture));
     }
     console.log(`PASS ${viewport.width}px role drafts: notes, overlapping fields and representation isolated; contact shared; exact payloads`);
@@ -274,7 +278,7 @@ async function representationCase(viewport) {
     assert.equal(await who.inputValue(), "Trusted representative");
     assert.equal(await who.locator('option[value="Traveler directly"]').count(), 0);
     await who.selectOption("Family office");
-    await principal.fill("PRIVATE REPRESENTATIVE DRAFT");
+    await principal.evaluate((element) => { element.value = "PRIVATE REPRESENTATIVE DRAFT"; });
     await representative.uncheck();
     assert.equal(await who.count(), 0);
     assert.equal(await principal.count(), 0);

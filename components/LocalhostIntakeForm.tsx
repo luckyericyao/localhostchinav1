@@ -413,6 +413,7 @@ export function LocalhostIntakeForm({
     enabled: boolean,
     form?: HTMLFormElement | null
   ) {
+    if (form) captureIntake(form);
     setRepresentativeInquiry(enabled);
     if (enabled) {
       updateDraft("traveler", (draft) => ({
@@ -471,11 +472,7 @@ export function LocalhostIntakeForm({
     trackLocalhostEvent("inquiry_error", form);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (isPending || result?.ok) return;
-
-    const form = event.currentTarget;
+  function captureIntake(form: HTMLFormElement) {
     // Autofill can change the visible inputs without updating React state.
     const submitted = {
       name: nameRef.current?.value ?? name,
@@ -487,8 +484,17 @@ export function LocalhostIntakeForm({
     if (submitted.shortNote !== shortNote) {
       updateDraft(activeIntent, (draft) => ({ ...draft, shortNote: submitted.shortNote }));
     }
+    return { ...submitted, optionalDetails: captureDetails(form) };
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isPending || result?.ok) return;
+
+    const form = event.currentTarget;
+    const submitted = captureIntake(form);
     clearSubmissionFeedback();
-    const validatedFields = readInquiryFields({ ...submitted, optionalDetails: captureDetails(form) });
+    const validatedFields = readInquiryFields(submitted);
     if (!validatedFields.ok) {
       const { field, detailKey, message } = validatedFields.error;
       showValidationError(message, field === "details" ? null : field, form, detailKey);
@@ -708,8 +714,9 @@ export function LocalhostIntakeForm({
                     className="role-tab"
                     disabled={isPending}
                     key={role}
-                    onClick={() => {
+                    onClick={(event) => {
                       if (role === activeIntent) return;
+                      if (event.currentTarget.form) captureIntake(event.currentTarget.form);
                       setActiveIntent(role);
                       clearSubmissionFeedback();
                     }}
@@ -794,7 +801,7 @@ export function LocalhostIntakeForm({
         data-track-event="optional_details"
         disabled={isPending}
         onClick={(event) => {
-          if (detailsOpen && event.currentTarget.form) captureDetails(event.currentTarget.form);
+          if (!result?.ok && event.currentTarget.form) captureIntake(event.currentTarget.form);
           setDetailsOpen((open) => !open);
         }}
         type="button"
