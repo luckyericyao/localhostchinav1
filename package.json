@@ -26,6 +26,7 @@
     "inquiry:recovery": "node scripts/inquiry-recovery-smoke.mjs",
     "lint": "eslint . --max-warnings=0",
     "smoke": "node scripts/site-smoke.mjs",
+    "release:check": "node scripts/release-check.mjs",
     "start": "next start"
   },
   "dependencies": {
