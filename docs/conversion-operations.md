@@ -141,9 +141,10 @@ fields, not internal response instructions, and is not persisted in browser
 storage or analytics.
 
 If a valid form attempt has no usable confirmation, visitors can open a
-read-only copy of the submitted details beside the direct email link. The link
-does not include inquiry text. This copy has no invented receipt reference and
-does not count as a submitted inquiry.
+read-only copy of the attempted details beside the direct email link. The copy
+button selects the text in the preview when clipboard access is unavailable.
+The email link does not include inquiry text. This copy has no receipt
+reference and does not count as a submitted inquiry.
 Run `pnpm run inquiry:recovery` and `pnpm run inquiry:pending` locally to
 exercise these states with submissions intercepted before they reach the backend.
 

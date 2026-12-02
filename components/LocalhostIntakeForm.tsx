@@ -935,17 +935,7 @@ export function LocalhostIntakeForm({
               </>
             ) : null}
           </p>
-          {recoveryText ? (
-            <div className="inquiry-email-recovery">
-              <details>
-                <summary>Review inquiry text</summary>
-                <label>
-                  <span>Inquiry text to copy</span>
-                  <textarea readOnly rows={8} value={recoveryText} />
-                </label>
-              </details>
-            </div>
-          ) : null}
+          {recoveryText ? <UnconfirmedInquiryText text={recoveryText} /> : null}
         </div>
       ) : null}
 
@@ -996,26 +986,15 @@ export function LocalhostIntakeForm({
   );
 }
 
-function PreparedInquiryEmail({
-  draft,
-  mailtoHref
-}: {
-  draft: { body: string; subject: string };
-  mailtoHref: string;
-}) {
+function useInquiryCopy(text: string, copiedMessage: string) {
   const [copyMessage, setCopyMessage] = useState("");
-  const draftId = useId();
   const previewRef = useRef<HTMLDetailsElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const requiresPaste = !new URL(mailtoHref).searchParams.has("body");
-  const emailText = requiresPaste ? draft.body : `Subject: ${draft.subject}\n\n${draft.body}`;
 
   async function copyInquiry() {
     try {
-      await navigator.clipboard.writeText(emailText);
-      setCopyMessage(requiresPaste
-        ? "Email body copied. Paste it into your email before sending."
-        : "Inquiry copied. Copying does not send the email.");
+      await navigator.clipboard.writeText(text);
+      setCopyMessage(copiedMessage);
     } catch {
       if (previewRef.current) previewRef.current.open = true;
       textRef.current?.focus();
@@ -1023,6 +1002,44 @@ function PreparedInquiryEmail({
       setCopyMessage("Automatic copying is unavailable. Your email text is selected below.");
     }
   }
+
+  return { copyInquiry, copyMessage, previewRef, textRef };
+}
+
+function UnconfirmedInquiryText({ text }: { text: string }) {
+  const { copyInquiry, copyMessage, previewRef, textRef } =
+    useInquiryCopy(text, "Inquiry text copied. Copying does not send an email.");
+
+  return (
+    <div className="inquiry-email-recovery">
+      <div className="inline-actions">
+        <button className="text-button" onClick={copyInquiry} type="button">Copy inquiry text</button>
+      </div>
+      <details ref={previewRef}>
+        <summary>Review inquiry text</summary>
+        <label>
+          <span>Inquiry text to copy</span>
+          <textarea readOnly ref={textRef} rows={8} value={text} />
+        </label>
+      </details>
+      {copyMessage ? <p aria-live="polite">{copyMessage}</p> : null}
+    </div>
+  );
+}
+
+function PreparedInquiryEmail({
+  draft,
+  mailtoHref
+}: {
+  draft: { body: string; subject: string };
+  mailtoHref: string;
+}) {
+  const draftId = useId();
+  const requiresPaste = !new URL(mailtoHref).searchParams.has("body");
+  const emailText = requiresPaste ? draft.body : `Subject: ${draft.subject}\n\n${draft.body}`;
+  const { copyInquiry, copyMessage, previewRef, textRef } = useInquiryCopy(emailText, requiresPaste
+    ? "Email body copied. Paste it into your email before sending."
+    : "Inquiry copied. Copying does not send the email.");
 
   return (
     <div className="inquiry-email-recovery">

@@ -28,7 +28,17 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
   };
   const blockedMessage = "We could not submit your inquiry. Please try again or email us directly.";
   try {
-    await context.addInitScript(() => { navigator.sendBeacon = () => true; });
+    const clipboardAvailable = viewport.width >= 768;
+    await context.addInitScript((available) => {
+      navigator.sendBeacon = () => true;
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: async (text) => {
+          if (!available) throw new Error("Clipboard unavailable in test");
+          window.__unconfirmedClipboard = text;
+        } }
+      });
+    }, clipboardAvailable);
     const page = await context.newPage();
     await page.route("**/api/analytics", (route) => route.fulfill({ status: 200, body: "{}" }));
     await page.route("**/_vercel/insights/**", (route) => route.fulfill({ status: 200, body: "" }));
@@ -178,6 +188,7 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
       await page.waitForFunction(() => document.activeElement?.id === "inquiry-error");
       const emailContact = error.getByRole("link", { name: "Email Localhost" });
       const review = form.getByText("Review inquiry text", { exact: true });
+      const copyButton = form.getByRole("button", { name: "Copy inquiry text", exact: true });
       if (["network-error", "unconfigured", "incomplete", "incomplete-draft"].includes(outcome)) {
         assert.equal(await emailContact.isVisible(), true);
         const href = await emailContact.getAttribute("href");
@@ -187,13 +198,33 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
         await page.keyboard.press("Tab");
         assert.equal(await emailContact.evaluate((element) => document.activeElement === element), true);
         assert.equal(await review.count(), 1, "Unconfirmed inquiries must offer a complete text preview");
+        assert.equal(await copyButton.count(), 1, "Unconfirmed review must offer one-action copy");
         assert.equal(await review.evaluate((element) => element.parentElement.open), false);
         await page.keyboard.press("Tab");
-        assert.equal(await review.evaluate((element) => document.activeElement === element), true);
+        assert.equal(await copyButton.evaluate((element) => document.activeElement === element), true);
+        assert.ok((await copyButton.boundingBox()).height >= 44);
         await page.keyboard.press("Enter");
+        if (clipboardAvailable) {
+          await form.getByText("Inquiry text copied. Copying does not send an email.", { exact: true }).waitFor();
+          assert.equal(await review.evaluate((element) => element.parentElement.open), false);
+          await page.keyboard.press("Tab");
+          assert.equal(await review.evaluate((element) => document.activeElement === element), true);
+          await page.keyboard.press("Enter");
+        } else {
+          await form.getByText("Automatic copying is unavailable. Your email text is selected below.", { exact: true }).waitFor();
+        }
         const copy = form.getByRole("textbox", { name: "Inquiry text to copy" });
         assert.equal(await copy.getAttribute("readonly"), "");
         const text = await copy.inputValue();
+        if (clipboardAvailable) {
+          assert.equal(await page.evaluate(() => window.__unconfirmedClipboard), text);
+        } else {
+          assert.deepEqual(await copy.evaluate((element) => ({
+            focused: document.activeElement === element,
+            start: element.selectionStart,
+            end: element.selectionEnd
+          })), { focused: true, start: 0, end: text.length });
+        }
         for (const fragment of [
           "An earlier form attempt was not confirmed.",
           "Name: PRIVATE PENDING TEST",
@@ -207,6 +238,7 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
       } else {
         assert.equal(await emailContact.count(), 0, "Rate or abuse rejections are not delivery failures");
         assert.equal(await review.count(), 0);
+        assert.equal(await copyButton.count(), 0);
       }
       assert.equal(await page.getByRole("region", { name: "Inquiry result" }).count(), 0);
       assert.equal(await form.locator('[aria-invalid="true"]').count(), 0, "A failed request must not blame a valid field");
