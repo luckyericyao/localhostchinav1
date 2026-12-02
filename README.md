@@ -163,6 +163,8 @@ ref, follow redirects, or post synthetic analytics events. It fails if the
 remote cannot be read, `main` moves during the check, or a core page serves a
 missing or different `X-Localhost-Revision`. The header comes from Vercel's
 build-time Git SHA; builds without it omit the header rather than guessing.
+The smoke also checks the nine published share images with `HEAD` requests:
+each must serve a nonempty PNG directly, without downloading the image body.
 For a deliberately pinned check, run `SITE_URL=<url> SITE_REVISION=<full-sha> pnpm smoke`.
 Neither command verifies inbox delivery or the human reply.
 `pnpm a11y` uses the local

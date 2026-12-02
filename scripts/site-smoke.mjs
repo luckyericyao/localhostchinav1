@@ -263,6 +263,18 @@ for (const path of routes) {
   console.log(`PASS ${path} (${body.length} bytes)${expectedRevision ? ` revision ${expectedRevision}` : ""}`);
 }
 
+for (const path of new Set(expectedShareImages.values())) {
+  const response = await request(path, { method: "HEAD" });
+  const mediaType = response.headers.get("content-type")?.split(";")[0];
+  const length = response.headers.get("content-length");
+  if (response.status !== 200 || mediaType !== "image/png" || !/^[1-9]\d*$/.test(length ?? "")) {
+    console.error(`FAIL ${path}: expected a nonempty PNG share image (HTTP ${response.status}, ${mediaType ?? "no content type"}, length ${length ?? "unknown"})`);
+    failed = true;
+  } else {
+    console.log(`PASS ${path}: PNG share image (${length} bytes)`);
+  }
+}
+
 const sitemap = await request("/sitemap.xml");
 const sitemapUrls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 const expectedSitemap = new Set(routes.map(canonicalUrl));
