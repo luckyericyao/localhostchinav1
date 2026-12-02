@@ -126,6 +126,37 @@ try {
     assert.equal(await isFocused(page.locator("main#main-content")), false);
     console.log(`PASS ${path}: dismissal, same-page selection, keyboard destination focus, history and pointer unchanged`);
   }
+
+  for (const [place, slug] of [["Shanxi", "shanxi"], ["Shaolin", "shaolin"], ["Huizhou", "huizhou"], ["Shanghai", "shanghai"]]) {
+    await visit(page, "/journeys");
+    await page.waitForFunction(() => window.localhostDataLayer?.some((event) =>
+      event.event === "page_view" && event.path === "/journeys"));
+    await page.getByRole("link", { name: `View ${place}`, exact: true }).press("Enter");
+    await page.waitForURL(new URL(`/china/${slug}`, base).href);
+    await page.waitForFunction(() => document.activeElement?.id === "main-content");
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => Boolean(document.activeElement?.closest("main"))), true);
+
+    await page.getByRole("link", { name: "Compare the four routes", exact: true }).press("Enter");
+    await page.waitForURL(new URL("/journeys", base).href);
+    await page.waitForFunction(() => document.activeElement?.id === "main-content");
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => Boolean(document.activeElement?.closest("main"))), true);
+    await page.goBack();
+    await page.waitForURL(new URL(`/china/${slug}`, base).href);
+    assert.notEqual(await page.evaluate(() => document.activeElement?.id), "main-content");
+    console.log(`PASS ${place}: keyboard focus follows compare and return links; browser history does not force focus`);
+  }
+  await visit(page, "/journeys");
+  await page.waitForFunction(() => window.localhostDataLayer?.some((event) =>
+    event.event === "page_view" && event.path === "/journeys"));
+  await page.getByRole("link", { name: "View Shanxi", exact: true }).click();
+  await page.waitForURL(new URL("/china/shanxi", base).href);
+  await page.waitForFunction(() => window.localhostDataLayer?.some((event) =>
+    event.event === "page_view" && event.path === "/china/shanxi"));
+  assert.notEqual(await page.evaluate(() => document.activeElement?.id), "main-content");
+  console.log("PASS route comparison does not force focus for pointer navigation");
+
   await page.setViewportSize({ width: 1280, height: 800 });
   await visit(page, "/travelers");
   assert.equal(await page.locator(".mobile-menu").isVisible(), false);
