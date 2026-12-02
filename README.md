@@ -151,19 +151,20 @@ deployed URL. It verifies the core routes, key conversion copy, route page
 markers, and retired editorial-direction copy. Analytics POST checks run only
 on loopback addresses; use `SMOKE_READ_ONLY=1` to skip them locally too. After
 the Git-linked Vercel deployment succeeds, independently verify
-the production alias against the pushed commit:
+the production alias against GitHub's current `main`:
 
 ```bash
-SITE_URL=https://localhostglobal.vercel.app \
-  SITE_REVISION="$(git rev-parse origin/main)" pnpm smoke
+pnpm release:check
 ```
 
-This checks the requested alias without following redirects or posting
-synthetic analytics events. It fails if any core page serves a missing or
-different `X-Localhost-Revision`. The
-header comes from Vercel's build-time Git SHA; builds without it omit the
-header rather than guessing. This verifies the served revision, not inbox
-delivery or the human reply.
+This reads `origin`'s `main` directly before and after checking
+`https://localhostglobal.vercel.app`. It does not rely on the local tracking
+ref, follow redirects, or post synthetic analytics events. It fails if the
+remote cannot be read, `main` moves during the check, or a core page serves a
+missing or different `X-Localhost-Revision`. The header comes from Vercel's
+build-time Git SHA; builds without it omit the header rather than guessing.
+For a deliberately pinned check, run `SITE_URL=<url> SITE_REVISION=<full-sha> pnpm smoke`.
+Neither command verifies inbox delivery or the human reply.
 `pnpm a11y` uses the local
 Chrome binary for a mobile axe and keyboard smoke check plus homepage LCP/CLS
 measurement; set `CHROME_PATH` when Chrome is installed elsewhere.
