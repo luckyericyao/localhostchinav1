@@ -7,7 +7,7 @@ const profile = {
   viewport: { width: 390, height: 844 }, deviceScaleFactor: 3,
   cpuThrottle: 4, latency: 150, downloadThroughput: 200000, uploadThroughput: 93750
 };
-const paths = ["/", "/china/shanxi", "/china/shaolin", "/china/huizhou", "/china/shanghai"];
+const paths = ["/", "/china", "/china/shanxi", "/china/shaolin", "/china/huizhou", "/china/shanghai"];
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   headless: true

@@ -168,9 +168,10 @@ Neither command verifies inbox delivery or the human reply.
 `pnpm a11y` uses the local
 Chrome binary for a mobile axe and keyboard smoke check plus homepage LCP/CLS
 measurement; set `CHROME_PATH` when Chrome is installed elsewhere.
-`SITE_URL=http://127.0.0.1:3118 pnpm mobile:load` tests the homepage and four
-active routes against an isolated production build. It runs three cold-browser
-navigations per page at 390 x 844, DPR 3, 4x CPU slowdown, and 1.6 Mbit/s down
+`SITE_URL=http://127.0.0.1:3118 pnpm mobile:load` tests the homepage, China
+landing page, and four active routes against an isolated production build. It
+runs three cold-browser navigations per page at 390 x 844, DPR 3, 4x CPU
+slowdown, and 1.6 Mbit/s down
 with 150 ms added latency. It checks decoded hero images, median LCP below
 2.5 seconds, and CLS below 0.1 on each run. These lab results are not field
 Core Web Vitals or an INP measurement.
