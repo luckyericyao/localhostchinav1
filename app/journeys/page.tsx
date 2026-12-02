@@ -82,6 +82,7 @@ export default function JourneysPage() {
                   aria-describedby={facts.map(({ id }) => `${id}-term ${id}-value`).join(" ")}
                   aria-label={`View ${journey.place}`}
                   className="journey-comparison-card"
+                  data-focus-destination
                   data-track-event="route_select"
                   data-track-route={journey.place}
                   data-track-source="journeys_comparison"

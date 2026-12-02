@@ -202,7 +202,7 @@ export function ChinaRoutePage({ route }: ChinaRoutePageProps) {
                   A private route can change. Its basic demands should be clear
                   before you ask us to shape it.
                 </p>
-                <Link className="text-link" href="/journeys">Compare the four routes</Link>
+                <Link className="text-link" data-focus-destination href="/journeys">Compare the four routes</Link>
               </div>
             </header>
 
