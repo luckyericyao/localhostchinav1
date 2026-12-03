@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { getAnonymousSessionId, trackLocalhostEvent } from "@/components/LocalhostAnalytics";
 import { buildInquiryHref } from "@/lib/inquiryLinks";
-import { inquiryTextLimits, readInquiryFields } from "@/lib/inquiryValidation";
+import { inquirySensitiveInformationWarning, inquiryTextLimits, readInquiryFields } from "@/lib/inquiryValidation";
 import {
   submitLocalhostInquiry,
   type LocalhostIntentType,
@@ -685,7 +685,7 @@ export function LocalhostIntakeForm({
 
       <label>
         <span id="short-note-label">{noteCopy.label} *</span>
-        <small id="short-note-privacy">Do not include passport, payment, medical, or identity documents.</small>
+        <small id="short-note-privacy">{inquirySensitiveInformationWarning}</small>
         <textarea
           aria-describedby={errorField === "shortNote" ? "short-note-privacy short-note-hint inquiry-error" : "short-note-privacy short-note-hint"}
           aria-invalid={errorField === "shortNote"}

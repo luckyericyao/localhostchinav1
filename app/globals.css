@@ -2579,6 +2579,21 @@ a.text-link {
   grid-area: context;
 }
 
+@media (scripting: none) {
+  .inquiry-intake-section .localhost-intake-form {
+    display: none;
+  }
+
+  .inquiry-email-fallback {
+    display: block;
+    grid-area: form;
+  }
+
+  .inquiry-email-fallback .button {
+    margin-top: 12px;
+  }
+}
+
 .inquiry-copy h2 {
   font-size: 2rem;
   line-height: 1.12;
