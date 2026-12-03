@@ -9,8 +9,8 @@ const browser = await chromium.launch({
   headless: true
 });
 
-async function checkBeforeHydration(javaScriptEnabled) {
-  const url = new URL("/inquiry?route=shanxi&type=traveler", baseUrl);
+async function checkBeforeHydration(javaScriptEnabled, chapter = "shanxi") {
+  const url = new URL(`/inquiry?route=${chapter}&type=traveler`, baseUrl);
   const context = await browser.newContext({
     javaScriptEnabled,
     serviceWorkers: "block",
@@ -44,20 +44,20 @@ async function checkBeforeHydration(javaScriptEnabled) {
     assert.equal((await page.goto(url.href, { waitUntil: "commit" })).status(), 200);
     const form = page.locator("main form");
     const submit = form.locator('button[type="submit"]');
-    await form.waitFor();
+    await form.waitFor({ state: "attached" });
     assert.equal(await form.evaluate((element) => element.inert), true);
     assert.equal(await form.getAttribute("method"), "post", "Never serialize a native form into a URL");
     assert.equal(await submit.isDisabled(), true);
-    await submit.scrollIntoViewIfNeeded();
-    const button = await submit.boundingBox();
-    assert.ok(button);
-    await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
-    await page.keyboard.press("Enter");
-    assert.deepEqual(unexpectedRequests, []);
-    assert.equal(page.url(), url.href);
 
-    const contact = page.getByRole("link", { name: "write to Localhost directly" });
+    const contact = page.getByRole("link", { name: "Write to Localhost directly" });
     if (javaScriptEnabled) {
+      await submit.scrollIntoViewIfNeeded();
+      const button = await submit.boundingBox();
+      assert.ok(button);
+      await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+      await page.keyboard.press("Enter");
+      assert.deepEqual(unexpectedRequests, []);
+      assert.equal(page.url(), url.href);
       assert.equal(await contact.isVisible(), false);
       releaseScripts();
       await page.waitForFunction(() => {
@@ -67,9 +67,23 @@ async function checkBeforeHydration(javaScriptEnabled) {
       assert.equal(await page.locator("#inquiry-email").isEditable(), true);
       console.log("PASS delayed scripts: form starts inert, then enables without navigation");
     } else {
+      await page.waitForLoadState("load");
+      assert.equal(await form.isVisible(), false, "Do not display an unusable form without scripts");
+      await page.goto(`${url.href}#private-route`);
+      assert.equal(await page.evaluate(() => document.activeElement?.id), "private-route");
+      await page.keyboard.press("Tab");
       assert.equal(await contact.isVisible(), true);
+      assert.ok(await contact.evaluate((link) => link === document.activeElement &&
+        Boolean(link.closest("#private-route"))), "The intake anchor must lead to the email link by keyboard");
       assert.match(await contact.getAttribute("href"), /^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/);
-      console.log("PASS no JavaScript: no native submission, direct email contact available");
+      const emailButton = await contact.boundingBox();
+      assert.ok(emailButton && emailButton.y >= 0 && emailButton.y + emailButton.height <= 844 && emailButton.height >= 44);
+      const interest = chapter === "shanxi" ? "Shanxi" : "Beijing (in development)";
+      assert.equal(await page.locator(".inquiry-email-fallback").getByText(`Route interest: ${interest}.`, { exact: true }).isVisible(), true);
+      assert.equal(await page.locator(".inquiry-email-fallback").getByText(
+        "Do not include passport, payment, medical, or identity documents.", { exact: true }).isVisible(), true);
+      assert.deepEqual(unexpectedRequests, []);
+      console.log("PASS no JavaScript: inbox link and privacy reminder at the intake anchor, no native submission");
     }
   } finally {
     releaseScripts();
@@ -79,6 +93,7 @@ async function checkBeforeHydration(javaScriptEnabled) {
 
 try {
   await checkBeforeHydration(false);
+  await checkBeforeHydration(false, "beijing");
   await checkBeforeHydration(true);
   for (const viewport of [
     { width: 320, height: 568 },

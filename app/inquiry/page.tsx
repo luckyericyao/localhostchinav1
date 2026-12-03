@@ -11,6 +11,7 @@ import type {
 import { localhostReplyTarget } from "@/lib/contact";
 import { approvedOperator, publicOperator } from "@/lib/operator";
 import { culturalVisualLayers } from "@/lib/content";
+import { inquirySensitiveInformationWarning } from "@/lib/inquiryValidation";
 import { buildLocalhostPageMetadata } from "@/lib/metadata";
 import { normalizeMetricPath, normalizeMetricSource } from "@/lib/metricDimensions";
 
@@ -102,6 +103,9 @@ export default async function InquiryPage({ searchParams }: InquiryPageProps) {
   const routeContext = futureInterest ? undefined : requestedRoute;
   const routeLocked = Boolean(routeContext && routeContext !== "china-general");
   const routeInquiry = intentType === "traveler" && routeLocked;
+  const requestedChapter = intentType === "traveler" && requestedRoute && requestedRoute !== "china-general"
+    ? requestedRoute.charAt(0).toUpperCase() + requestedRoute.slice(1)
+    : null;
   const sourcePage = normalizeMetricPath(firstValue(params.sourcePage)) || "/inquiry";
   const sourceLabel = normalizeMetricSource(firstValue(params.sourceLabel)) || "Inquiry page";
   const operator = publicOperator(process.env);
@@ -121,14 +125,6 @@ export default async function InquiryPage({ searchParams }: InquiryPageProps) {
               {routeInquiry
                 ? "Write directly or through someone you trust."
                 : "For travelers, local hosts, and prospective partners."}
-              <noscript>
-                <br />
-                This form needs JavaScript. You can{" "}
-                <a href={publicContactHref}>
-                  write to Localhost directly
-                </a>{" "}
-                to begin a private review.
-              </noscript>
             </p>
           </div>
         </section>
@@ -139,6 +135,17 @@ export default async function InquiryPage({ searchParams }: InquiryPageProps) {
           tabIndex={-1}
         >
           <div className="inquiry-shell inquiry-shell--wide">
+            <noscript className="inquiry-email-fallback">
+              <div className="inquiry-copy">
+                <h2>Begin by email.</h2>
+                {requestedChapter ? (
+                  <p>Route interest: {requestedChapter}{futureInterest ? " (in development)" : ""}.</p>
+                ) : null}
+                <p>Begin with your name, email, and one sentence.</p>
+                <p>{inquirySensitiveInformationWarning}</p>
+                <a className="button button--dark" href={publicContactHref}>Write to Localhost directly</a>
+              </div>
+            </noscript>
             <LocalhostIntakeForm
               contactHref={publicContactHref}
               contextLocked={routeLocked}

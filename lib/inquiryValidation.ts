@@ -1,3 +1,6 @@
+export const inquirySensitiveInformationWarning =
+  "Do not include passport, payment, medical, or identity documents.";
+
 export const inquiryTextLimits = {
   name: 120,
   email: 254,
