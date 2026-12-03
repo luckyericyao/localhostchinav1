@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkProductionRelease, parseProductionRevision } from "./release-check.mjs";
+import { checkProductionRelease, parseProductionRevision, verifyLegacyInquiryRedirect } from "./release-check.mjs";
 
 const first = "a".repeat(40);
 const next = "b".repeat(40);
@@ -34,10 +34,11 @@ test("pins the production alias, read-only mode, and the live main SHA between t
       assert.equal(env.SITE_REVISION, first);
       assert.equal(env.SMOKE_READ_ONLY, "1");
       return { status: 0 };
-    }
+    },
+    verifyLegacy() { steps.push("legacy"); }
   });
   assert.equal(revision, first);
-  assert.deepEqual(steps, ["remote", "smoke", "remote"]);
+  assert.deepEqual(steps, ["remote", "smoke", "legacy", "remote"]);
 });
 
 test("does not verify a smoke failure, missing exit status, or a moving remote", async () => {
@@ -53,7 +54,8 @@ test("does not verify a smoke failure, missing exit status, or a moving remote",
   const revisions = [first, next];
   await assert.rejects(checkProductionRelease({
     readRevision: () => revisions.shift(),
-    runSmoke: () => ({ status: 0 })
+    runSmoke: () => ({ status: 0 }),
+    verifyLegacy() {}
   }), /GitHub main moved/);
 });
 
@@ -78,10 +80,11 @@ test("wait mode reruns the full smoke against the same SHA after a propagation m
       return { status: results.shift() };
     },
     waitForPropagation: true,
+    verifyLegacy() { steps.push("legacy"); },
     pause(ms) { steps.push(ms); },
     warn(message) { assert.match(message, /Retrying the full read-only check/); }
   }), first);
-  assert.deepEqual(steps, ["remote", "smoke", 5000, "remote", "smoke", "remote"]);
+  assert.deepEqual(steps, ["remote", "smoke", 5000, "remote", "smoke", "legacy", "remote"]);
 });
 
 test("wait mode is bounded and off by default", async () => {
@@ -109,4 +112,33 @@ test("wait mode stops if main moves before a retry", async () => {
     warn() {}
   }), /GitHub main moved/);
   assert.equal(attempts, 1);
+});
+
+test("the saved inquiry redirect only accepts a direct 308 preserving route and source", async () => {
+  const query = "type=traveler&route=shaolin&sourcePage=%2Fchina%2Fshaolin";
+  const target = `https://localhostglobal.vercel.app/inquiry?${query}`;
+  const probe = (status, location) => verifyLegacyInquiryRedirect(async (url, options) => {
+    assert.equal(url, `https://localhostchinav1.vercel.app/inquiry?${query}`);
+    assert.equal(options.method, "HEAD");
+    assert.equal(options.redirect, "manual");
+    return new Response(null, { status, headers: { location } });
+  });
+  await probe(308, target);
+  for (const [status, location] of [
+    [302, target],
+    [308, target.replace("&route=shaolin", "")],
+    [308, target.replace("localhostglobal.vercel.app", "other.example")]
+  ]) {
+    await assert.rejects(probe(status, location), /Legacy inquiry link/);
+  }
+});
+
+test("a failed legacy redirect prevents release verification even when the canonical smoke passes", async () => {
+  await assert.rejects(checkProductionRelease({
+    readRevision: () => first,
+    runSmoke: () => ({ status: 0 }),
+    verifyLegacy() { throw new Error("Legacy redirect unavailable"); },
+    waitForPropagation: true,
+    pause() { assert.fail("A redirect failure must not be retried"); }
+  }), /Legacy redirect unavailable/);
 });

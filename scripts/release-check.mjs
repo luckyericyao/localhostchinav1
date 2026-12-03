@@ -4,6 +4,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const productionUrl = "https://localhostglobal.vercel.app";
+const legacyUrl = "https://localhostchinav1.vercel.app";
+const savedInquiryPath = "/inquiry?type=traveler&route=shaolin&sourcePage=%2Fchina%2Fshaolin";
 const productionRef = "refs/heads/main";
 const productionSmoke = fileURLToPath(new URL("site-smoke.mjs", import.meta.url));
 const productionRemotes = new Set([
@@ -43,9 +45,20 @@ function resolveRevision() {
   return parseProductionRevision(git(["ls-remote", "--exit-code", "origin", productionRef]));
 }
 
+export async function verifyLegacyInquiryRedirect(request = fetch) {
+  const expected = `${productionUrl}${savedInquiryPath}`;
+  const response = await request(`${legacyUrl}${savedInquiryPath}`, {
+    method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(15000)
+  });
+  if (response.status !== 308 || response.headers.get("location") !== expected) {
+    throw new Error("Legacy inquiry link must permanently redirect to production with the route and source parameters intact.");
+  }
+}
+
 export async function checkProductionRelease({
   readRevision = resolveRevision,
   runSmoke = spawnSync,
+  verifyLegacy = verifyLegacyInquiryRedirect,
   waitForPropagation = false,
   pause = delay,
   warn = console.warn
@@ -74,6 +87,7 @@ export async function checkProductionRelease({
   }
   if (result.status === 2) throw new Error(`Not every page serves ${revision} yet.`);
   if (result.status !== 0) throw new Error(`Production smoke did not pass for ${revision}.`);
+  await verifyLegacy();
   verifyMain();
   return revision;
 }
@@ -85,6 +99,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
       throw new Error("Usage: pnpm release:check [--wait]");
     }
     const revision = await checkProductionRelease({ waitForPropagation: args[0] === "--wait" });
+    console.log("Verified legacy inquiry redirect preserves the route and source parameters.");
     console.log(`Verified ${productionUrl} serves GitHub main at ${revision}.`);
   } catch (error) {
     console.error(error.message);
