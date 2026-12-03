@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const productionUrl = "https://localhostglobal.vercel.app";
@@ -42,26 +43,48 @@ function resolveRevision() {
   return parseProductionRevision(git(["ls-remote", "--exit-code", "origin", productionRef]));
 }
 
-export function checkProductionRelease({ readRevision = resolveRevision, runSmoke = spawnSync } = {}) {
+export async function checkProductionRelease({
+  readRevision = resolveRevision,
+  runSmoke = spawnSync,
+  waitForPropagation = false,
+  pause = delay,
+  warn = console.warn
+} = {}) {
   const revision = readRevision();
-  const result = runSmoke(process.execPath, [productionSmoke], {
+  const smokeOptions = {
     env: { ...process.env, SITE_URL: productionUrl, SITE_REVISION: revision, SMOKE_READ_ONLY: "1" },
     stdio: "inherit",
     timeout: 120000
-  });
-  if (result.status !== 0) {
-    throw new Error(`Production smoke did not pass for ${revision}.`);
+  };
+  const verifyMain = () => {
+    const current = readRevision();
+    if (current !== revision) {
+      throw new Error(`GitHub main moved from ${revision} to ${current} during verification. Run the check again.`);
+    }
+  };
+  let retriesLeft = waitForPropagation ? 2 : 0;
+  let result = runSmoke(process.execPath, [productionSmoke], smokeOptions);
+  // Site smoke uses status 2 only for revision mismatches without other failures.
+  while (result.status === 2 && retriesLeft > 0) {
+    retriesLeft -= 1;
+    warn(`Some pages are not yet serving ${revision}. Retrying the full read-only check in 5 seconds.`);
+    await pause(5000);
+    verifyMain();
+    result = runSmoke(process.execPath, [productionSmoke], smokeOptions);
   }
-  const current = readRevision();
-  if (current !== revision) {
-    throw new Error(`GitHub main moved from ${revision} to ${current} during verification. Run the check again.`);
-  }
+  if (result.status === 2) throw new Error(`Not every page serves ${revision} yet.`);
+  if (result.status !== 0) throw new Error(`Production smoke did not pass for ${revision}.`);
+  verifyMain();
   return revision;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   try {
-    const revision = checkProductionRelease();
+    const args = process.argv.slice(2);
+    if (args.length > 1 || (args.length === 1 && args[0] !== "--wait")) {
+      throw new Error("Usage: pnpm release:check [--wait]");
+    }
+    const revision = await checkProductionRelease({ waitForPropagation: args[0] === "--wait" });
     console.log(`Verified ${productionUrl} serves GitHub main at ${revision}.`);
   } catch (error) {
     console.error(error.message);
