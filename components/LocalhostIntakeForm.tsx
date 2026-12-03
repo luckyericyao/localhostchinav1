@@ -685,8 +685,9 @@ export function LocalhostIntakeForm({
 
       <label>
         <span id="short-note-label">{noteCopy.label} *</span>
+        <small id="short-note-privacy">Do not include passport, payment, medical, or identity documents.</small>
         <textarea
-          aria-describedby={errorField === "shortNote" ? "short-note-hint inquiry-error" : "short-note-hint"}
+          aria-describedby={errorField === "shortNote" ? "short-note-privacy short-note-hint inquiry-error" : "short-note-privacy short-note-hint"}
           aria-invalid={errorField === "shortNote"}
           aria-labelledby="short-note-label"
           disabled={isPending}
@@ -724,8 +725,7 @@ export function LocalhostIntakeForm({
 
       <p className="privacy-boundary privacy-boundary--standalone">
         Private first review. Your note and reply details are not published or
-        sent to site analytics. Do not include passport, payment, medical, or
-        identity documents.
+        sent to site analytics.
       </p>
 
       {showRoleTabs ? (

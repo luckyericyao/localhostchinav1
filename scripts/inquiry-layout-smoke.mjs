@@ -100,11 +100,13 @@ try {
       route.fulfill({ status: 200, body: "" })
     );
 
-    for (const path of ["/inquiry", "/inquiry?route=shanxi&type=traveler"]) {
+    for (const path of ["/inquiry", "/inquiry?route=shanxi&type=traveler", "/inquiry?route=beijing&type=traveler"]) {
+      const activeRoute = path.includes("route=shanxi");
+      const futureRoute = path.includes("route=beijing");
       const response = await page.goto(`${baseUrl}${path}`, { waitUntil: "load" });
       assert.equal(response.status(), 200, path);
       assert.equal(await page.locator("h1").innerText(),
-        path.includes("?route=") ? "Your private China route." : "Begin a private conversation.");
+        activeRoute ? "Your private China route." : "Begin a private conversation.");
       await page.locator("#inquiry-name").waitFor();
       await page.evaluate(() => document.fonts.ready);
       const layout = await page.evaluate(() => ({
@@ -112,6 +114,8 @@ try {
           .getBoundingClientRect().bottom + window.scrollY,
         noteBottom: document.querySelector("#inquiry-short-note")
           .getBoundingClientRect().bottom + window.scrollY,
+        warningBeforeNote: document.querySelector("#short-note-privacy").getBoundingClientRect().bottom <=
+          document.querySelector("#inquiry-short-note").getBoundingClientRect().top,
         limit: window.innerHeight * 1.5,
         overflow: document.documentElement.scrollWidth > window.innerWidth,
         identityStacked: document.querySelector("#inquiry-email").getBoundingClientRect().top >
@@ -127,7 +131,7 @@ try {
       assert.equal(layout.overflow, false, `${path}: horizontal overflow`);
       assert.ok(layout.representativeTarget >= 44, "Representative target below 44px");
       assert.ok(layout.minimumControl >= 44, "A primary field or action is below 44px");
-      const firstBlockBottom = viewport.width === 320 ? layout.noteBottom : layout.submitBottom;
+      const firstBlockBottom = viewport.width === 320 || futureRoute ? layout.noteBottom : layout.submitBottom;
       assert.ok(firstBlockBottom <= layout.limit,
         `${path} at ${viewport.width}x${viewport.height}: first block ${firstBlockBottom} > ${layout.limit}`);
       assert.equal(layout.identityStacked, viewport.width === 320);
@@ -137,11 +141,17 @@ try {
         assert.ok(layout.copyBox.right <= layout.formBox.left && Math.abs(layout.copyBox.top - layout.formBox.top) < 1,
           "Desktop guidance and form must remain side by side");
       }
-      assert.equal(await page.locator(".role-tabs").count(), path.includes("?route=") ? 0 : 1,
+      assert.equal(await page.locator(".role-tabs").count(), activeRoute ? 0 : 1,
         "A preselected route should not display an unusable role switcher");
       const privacy = page.locator(".privacy-boundary--standalone");
       assert.equal(await privacy.isVisible(), true, "Privacy reminder hidden");
       assert.equal(await page.locator(".privacy-boundary").count(), 1, "Duplicate privacy reminders");
+      const warning = page.getByText("Do not include passport, payment, medical, or identity documents.", { exact: true });
+      assert.equal(await warning.count(), 1, "One sensitive-information warning for the short note");
+      assert.equal(await warning.isVisible(), true);
+      assert.equal(layout.warningBeforeNote, true, "The warning must be visible before visitors enter their note");
+      const descriptions = await page.locator("#inquiry-short-note").getAttribute("aria-describedby");
+      assert.equal(descriptions.split(/\s+/)[0], await warning.getAttribute("id"), "Assistive technology must receive the warning first");
 
       const representative = page.getByRole("checkbox", {
         name: "I am arranging this on behalf of a traveler"
