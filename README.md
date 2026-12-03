@@ -157,6 +157,11 @@ the production alias against GitHub's current `main`:
 pnpm release:check
 ```
 
+During deployment, `pnpm release:check --wait` can repeat the entire check
+up to twice, waiting five seconds between attempts, when the only failures
+are pages reporting a different well-formed SHA. Other failures are not
+retried, and every retry must still target the original `main` SHA.
+
 This reads `origin`'s `main` directly before and after checking
 `https://localhostglobal.vercel.app`. It does not rely on the local tracking
 ref, follow redirects, or post synthetic analytics events. It fails if the

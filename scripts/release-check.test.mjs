@@ -19,9 +19,9 @@ test("reads exactly one full Git revision for main", () => {
   }
 });
 
-test("pins the production alias, read-only mode, and the live main SHA between two remote reads", () => {
+test("pins the production alias, read-only mode, and the live main SHA between two remote reads", async () => {
   const steps = [];
-  const revision = checkProductionRelease({
+  const revision = await checkProductionRelease({
     readRevision() {
       steps.push("remote");
       return first;
@@ -40,26 +40,73 @@ test("pins the production alias, read-only mode, and the live main SHA between t
   assert.deepEqual(steps, ["remote", "smoke", "remote"]);
 });
 
-test("does not verify a smoke failure, missing exit status, or a moving remote", () => {
+test("does not verify a smoke failure, missing exit status, or a moving remote", async () => {
   for (const status of [1, null]) {
-    assert.throws(() => checkProductionRelease({
+    await assert.rejects(checkProductionRelease({
       readRevision: () => first,
-      runSmoke: () => ({ status })
+      runSmoke: () => ({ status }),
+      waitForPropagation: true,
+      pause: () => assert.fail("A hard smoke failure must not be retried")
     }), /Production smoke did not pass/);
   }
 
   const revisions = [first, next];
-  assert.throws(() => checkProductionRelease({
+  await assert.rejects(checkProductionRelease({
     readRevision: () => revisions.shift(),
     runSmoke: () => ({ status: 0 })
   }), /GitHub main moved/);
 });
 
-test("does not start smoke when the remote cannot be read", () => {
+test("does not start smoke when the remote cannot be read", async () => {
   let started = false;
-  assert.throws(() => checkProductionRelease({
+  await assert.rejects(checkProductionRelease({
     readRevision() { throw new Error("remote unavailable"); },
     runSmoke() { started = true; }
   }), /remote unavailable/);
   assert.equal(started, false);
+});
+
+test("wait mode reruns the full smoke against the same SHA after a propagation mismatch", async () => {
+  const steps = [];
+  const results = [2, 0];
+  assert.equal(await checkProductionRelease({
+    readRevision() { steps.push("remote"); return first; },
+    runSmoke(command, args, { env }) {
+      assert.equal(env.SITE_REVISION, first);
+      assert.equal(env.SMOKE_READ_ONLY, "1");
+      steps.push("smoke");
+      return { status: results.shift() };
+    },
+    waitForPropagation: true,
+    pause(ms) { steps.push(ms); },
+    warn(message) { assert.match(message, /Retrying the full read-only check/); }
+  }), first);
+  assert.deepEqual(steps, ["remote", "smoke", 5000, "remote", "smoke", "remote"]);
+});
+
+test("wait mode is bounded and off by default", async () => {
+  for (const [waitForPropagation, expectedAttempts] of [[false, 1], [true, 3]]) {
+    let attempts = 0;
+    await assert.rejects(checkProductionRelease({
+      readRevision: () => first,
+      runSmoke() { attempts += 1; return { status: 2 }; },
+      waitForPropagation,
+      pause() {},
+      warn() {}
+    }), /Not every page serves/);
+    assert.equal(attempts, expectedAttempts);
+  }
+});
+
+test("wait mode stops if main moves before a retry", async () => {
+  const revisions = [first, next];
+  let attempts = 0;
+  await assert.rejects(checkProductionRelease({
+    readRevision: () => revisions.shift(),
+    runSmoke() { attempts += 1; return { status: 2 }; },
+    waitForPropagation: true,
+    pause() {},
+    warn() {}
+  }), /GitHub main moved/);
+  assert.equal(attempts, 1);
 });

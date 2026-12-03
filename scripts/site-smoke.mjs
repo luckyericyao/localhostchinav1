@@ -132,6 +132,7 @@ const retiredRouteHeadings = [
 ];
 
 let failed = false;
+let awaitingRevision = false;
 const titles = new Set();
 const shareTitles = new Set();
 const canonicalUrl = (path) => path === "/" ? productionUrl : `${productionUrl}${path}`;
@@ -155,7 +156,13 @@ for (const path of routes) {
   if (expectedRevision !== undefined) {
     const actualRevision = response.headers.get("x-localhost-revision");
     if (actualRevision !== expectedRevision) {
-      failPage(`expected revision ${expectedRevision}, got ${actualRevision ?? "no revision header"}`);
+      const mismatch = `expected revision ${expectedRevision}, got ${actualRevision ?? "no revision header"}`;
+      if (actualRevision?.length === 40 && !/[^a-f0-9]/.test(actualRevision)) {
+        console.error(`PENDING ${path}: ${mismatch}`);
+        awaitingRevision = true;
+      } else {
+        failPage(mismatch);
+      }
       continue;
     }
   }
@@ -362,3 +369,4 @@ if (hostname.endsWith(".vercel.app")) {
 }
 
 if (failed) process.exitCode = 1;
+else if (awaitingRevision) process.exitCode = 2;

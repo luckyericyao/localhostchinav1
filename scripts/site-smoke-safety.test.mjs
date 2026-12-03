@@ -10,16 +10,32 @@ const hostsHtml = [
   '<meta property="og:url" content="https://localhostglobal.vercel.app/hosts">',
   '<meta property="og:title" content="Local Hosts">'
 ].join("");
-const capture = `globalThis.fetch = async (url, options) => {
+const capture = `const pages = [];
+globalThis.fetch = async (url, options) => {
   const method = options.method ?? "GET";
+  const path = new URL(url).pathname;
   console.log("REQUEST " + JSON.stringify({ url, method, redirect: options.redirect }));
+  const revisionCase = process.env.SMOKE_TEST_REVISION;
+  if (revisionCase) {
+    if (method === "HEAD") {
+      if (revisionCase === "missing-asset") return new Response(null, { status: 404 });
+      return new Response(null, { headers: { "content-type": "image/png", "content-length": "10" } });
+    }
+    if (path === "/sitemap.xml") {
+      return new Response(pages.map(path => "<loc>https://localhostglobal.vercel.app" + (path === "/" ? "" : path) + "</loc>").join(""));
+    }
+    if (["/china/beijing", "/page-not-found-check"].includes(path)) {
+      return new Response('<meta name="robots" content="noindex">Page not found. Explore China Routes Return home', { status: 404 });
+    }
+    pages.push(path);
+    const headers = revisionCase === "missing-header" && path === "/" ? {} : { "x-localhost-revision": "a".repeat(40) };
+    return new Response("Earlier revision", { headers });
+  }
   if (method === "GET" && process.env.SMOKE_TEST_ROUTE_CONTENT === "1") {
-    const path = new URL(url).pathname;
     if (path === "/") return new Response("<title>Broken home page</title>");
     if (path === "/hosts") return new Response(${JSON.stringify(hostsHtml)});
   }
   if (method === "HEAD" && process.env.SMOKE_TEST_IMAGES === "1") {
-    const path = new URL(url).pathname;
     const cases = {
       "/images/china-ancient-landscape.png": { status: 404 },
       "/images/real-ancient-china-hero.png": { status: 302, headers: { location: "https://other.example/" } },
@@ -88,4 +104,17 @@ test("an HTTP 200 with missing content is not logged as a passing page", () => {
   assert.doesNotMatch(result.stdout, /^PASS \/ \(/m);
   assert.match(result.stdout, /^PASS \/hosts \(\d+ bytes\)$/m);
   assert.doesNotMatch(result.stderr, /^FAIL \/hosts:/m);
+});
+
+test("only a pure revision mismatch is retryable", () => {
+  for (const [revisionCase, status] of [["stale", 2], ["missing-header", 1], ["missing-asset", 1]]) {
+    const result = spawnSync(process.execPath, ["--import", preload, script], {
+      encoding: "utf8",
+      env: { SITE_URL: "http://127.0.0.1:3118", SMOKE_READ_ONLY: "1", SITE_REVISION: "b".repeat(40), SMOKE_TEST_REVISION: revisionCase },
+      timeout: 5000
+    });
+    assert.equal(result.status, status, result.stderr);
+    assert.match(result.stderr, /^PENDING \/china: expected revision/m);
+    assert.doesNotMatch(result.stdout, /^PASS \/china \(/m);
+  }
 });
