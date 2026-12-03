@@ -9,8 +9,11 @@ const browser = await chromium.launch({
   headless: true
 });
 
-async function checkBeforeHydration(javaScriptEnabled, chapter = "shanxi") {
-  const url = new URL(`/inquiry?route=${chapter}&type=traveler`, baseUrl);
+async function checkBeforeHydration(javaScriptEnabled, chapter = "shanxi", intent = "traveler") {
+  const url = new URL("/inquiry", baseUrl);
+  if (chapter) url.searchParams.set("route", chapter);
+  url.searchParams.set("type", intent);
+  url.searchParams.set("sourceLabel", "PRIVATE SOURCE LABEL");
   const context = await browser.newContext({
     javaScriptEnabled,
     serviceWorkers: "block",
@@ -75,11 +78,17 @@ async function checkBeforeHydration(javaScriptEnabled, chapter = "shanxi") {
       assert.equal(await contact.isVisible(), true);
       assert.ok(await contact.evaluate((link) => link === document.activeElement &&
         Boolean(link.closest("#private-route"))), "The intake anchor must lead to the email link by keyboard");
-      assert.match(await contact.getAttribute("href"), /^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/);
+      const mail = new URL(await contact.getAttribute("href"));
+      assert.equal(mail.protocol, "mailto:");
+      assert.match(mail.pathname, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+      const interest = intent === "traveler" ? { shanxi: "Shanxi", beijing: "Beijing (in development)" }[chapter] : undefined;
+      const subject = interest ? `Localhost inquiry: ${interest}` : {
+        traveler: "Localhost inquiry", host: "Localhost host inquiry", partner: "Localhost partnership inquiry"
+      }[intent];
+      assert.deepEqual([...mail.searchParams], [["subject", subject]], "Only an allowlisted email subject, never body or source parameters");
       const emailButton = await contact.boundingBox();
       assert.ok(emailButton && emailButton.y >= 0 && emailButton.y + emailButton.height <= 844 && emailButton.height >= 44);
-      const interest = chapter === "shanxi" ? "Shanxi" : "Beijing (in development)";
-      assert.equal(await page.locator(".inquiry-email-fallback").getByText(`Route interest: ${interest}.`, { exact: true }).isVisible(), true);
+      if (interest) assert.equal(await page.locator(".inquiry-email-fallback").getByText(`Route interest: ${interest}.`, { exact: true }).isVisible(), true);
       assert.equal(await page.locator(".inquiry-email-fallback").getByText(
         "Do not include passport, payment, medical, or identity documents.", { exact: true }).isVisible(), true);
       assert.deepEqual(unexpectedRequests, []);
@@ -94,6 +103,9 @@ async function checkBeforeHydration(javaScriptEnabled, chapter = "shanxi") {
 try {
   await checkBeforeHydration(false);
   await checkBeforeHydration(false, "beijing");
+  await checkBeforeHydration(false, "unknown\r\nBcc: private@example.test");
+  await checkBeforeHydration(false, "", "host");
+  await checkBeforeHydration(false, "", "partner");
   await checkBeforeHydration(true);
   for (const viewport of [
     { width: 320, height: 568 },

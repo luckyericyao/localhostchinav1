@@ -110,6 +110,11 @@ export default async function InquiryPage({ searchParams }: InquiryPageProps) {
   const sourceLabel = normalizeMetricSource(firstValue(params.sourceLabel)) || "Inquiry page";
   const operator = publicOperator(process.env);
   const publicContactHref = `mailto:${encodeURIComponent(operator?.contact ?? approvedOperator.contact).replace("%40", "@")}`;
+  const emailSubject = intentType === "host" ? "Localhost host inquiry"
+    : intentType === "partner" ? "Localhost partnership inquiry"
+      : requestedChapter ? `Localhost inquiry: ${requestedChapter}${futureInterest ? " (in development)" : ""}`
+        : "Localhost inquiry";
+  const fallbackEmailHref = `${publicContactHref}?subject=${encodeURIComponent(emailSubject)}`;
 
   return (
     <>
@@ -143,7 +148,7 @@ export default async function InquiryPage({ searchParams }: InquiryPageProps) {
                 ) : null}
                 <p>Begin with your name, email, and one sentence.</p>
                 <p>{inquirySensitiveInformationWarning}</p>
-                <a className="button button--dark" href={publicContactHref}>Write to Localhost directly</a>
+                <a className="button button--dark" href={fallbackEmailHref}>Write to Localhost directly</a>
               </div>
             </noscript>
             <LocalhostIntakeForm
