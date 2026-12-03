@@ -17,6 +17,7 @@ type LocalhostIntakeFormProps = {
   contextLocked?: boolean;
   defaultMessage?: string;
   embedded?: boolean;
+  initialRouteInterest?: "beijing" | "chengdu";
   intentType?: LocalhostIntentType;
   routeContext?: LocalhostRouteContext;
   showRoleTabs?: boolean;
@@ -304,6 +305,7 @@ export function LocalhostIntakeForm({
   contextLocked = false,
   defaultMessage = "",
   embedded = false,
+  initialRouteInterest,
   intentType = "traveler",
   routeContext,
   showRoleTabs = true,
@@ -325,7 +327,7 @@ export function LocalhostIntakeForm({
   const [isPending, startTransition] = useTransition();
   const [name, setName] = useState("");
   const [drafts, setDrafts] = useState<Record<LocalhostIntentType, RoleDraft>>(() => ({
-    traveler: { shortNote: intentType === "traveler" ? defaultMessage : "", details: initialDetails(routeContext) },
+    traveler: { shortNote: intentType === "traveler" ? defaultMessage : "", details: initialDetails(initialRouteInterest ?? routeContext) },
     host: { shortNote: intentType === "host" ? defaultMessage : "", details: {} },
     partner: { shortNote: intentType === "partner" ? defaultMessage : "", details: {} }
   }));
@@ -347,6 +349,9 @@ export function LocalhostIntakeForm({
   const optionalDetails = { ...details, ...replyDetails };
   const fields = useMemo(() => detailsForIntent(activeIntent), [activeIntent]);
   const routeLabel = routeInterestLabel(routeContext);
+  const matchedInitialInterest = activeIntent === "traveler" && initialRouteInterest &&
+    details.routeInterest === routeInterestLabel(initialRouteInterest);
+  const displayedRouteInterest = matchedInitialInterest ? details.routeInterest : routeLabel;
   const noteCopy = roleCopy[activeIntent];
   const optionalScope = noteCopy.detailScope;
   const canRepresentTraveler = showRoleTabs && activeIntent === "traveler" && !compact;
@@ -612,10 +617,10 @@ export function LocalhostIntakeForm({
       ref={formRef}
     >
       <h2 className="visually-hidden">Private inquiry details</h2>
-      {routeLabel ? (
+      {displayedRouteInterest ? (
         <div className="context-card context-card--compact" aria-label="Route interest">
           <span>Route interest</span>
-          <strong>{routeLabel}</strong>
+          <strong>{displayedRouteInterest}</strong>
         </div>
       ) : null}
 
@@ -705,7 +710,9 @@ export function LocalhostIntakeForm({
         <small id="short-note-hint">
           {contextLocked && routeLabel
             ? "Your route is selected. Tell us your interests or practical needs."
-            : noteCopy.helper}{" "}
+            : matchedInitialInterest
+              ? "This chapter is still in development and is not offered as a confirmed route."
+              : noteCopy.helper}{" "}
           <span aria-live="polite">
             {noteOverLimit
               ? `Over the ${shortNoteLimitLabel}-character limit.`

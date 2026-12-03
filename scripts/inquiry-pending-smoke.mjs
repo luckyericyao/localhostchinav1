@@ -10,9 +10,12 @@ const browser = await chromium.launch({
   headless: true
 });
 
-async function pendingCase(viewport, intentType, outcome, routeContext, generalChoice = "Huizhou") {
+async function pendingCase(viewport, intentType, outcome, routeContext, flexibleChoice = "Huizhou") {
   const general = routeContext === "china-general";
-  const entryPath = general ? "/china" : `/china/${routeContext}`;
+  const futurePreset = { beijing: "Beijing — future route", chengdu: "Chengdu — future route" }[routeContext];
+  const flexible = general || Boolean(futurePreset);
+  const submittedContext = futurePreset ? undefined : routeContext;
+  const entryPath = flexible ? "/china" : `/china/${routeContext}`;
   const entryLabel = general ? "Localhost China page" : "Inquiry page";
   const context = await browser.newContext({ viewport });
   let release;
@@ -68,7 +71,7 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
           message: outcome === "mailto" ? "We could not confirm direct receipt. Your email draft is ready." : "Synthetic inquiry received.",
           summary: {
             name: payload.name, email: payload.email, intentType: payload.intentType,
-            routeContext, shortNote: payload.shortNote
+            routeContext: submittedContext, shortNote: payload.shortNote
           },
           ...(outcome === "mailto" ? {
             contactEmail: "owner@example.test",
@@ -90,6 +93,10 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
     }
     const response = await page.goto(`${baseUrl}/inquiry?${query}`, { waitUntil: "load" });
     assert.equal(response.status(), 200);
+    if (futurePreset) {
+      assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Begin a private conversation.");
+      assert.match(await page.locator("#short-note-hint").innerText(), /still in development and is not offered as a confirmed route/);
+    }
     const browserOnlyFill = outcome === "network-error";
     if (!browserOnlyFill) {
       await page.locator("#inquiry-name").fill("  PRIVATE PENDING TEST  ");
@@ -107,17 +114,20 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
     if (routeContext) {
       const routeInterest = page.locator('select[name="routeInterest"]');
       const roles = page.locator(".role-tabs");
-      assert.equal(await routeInterest.isDisabled(), !general);
-      assert.equal(await routeInterest.inputValue(), general ? "" : "Shanxi");
+      assert.equal(await routeInterest.isDisabled(), !flexible);
+      assert.equal(await routeInterest.inputValue(), futurePreset ?? (general ? "" : "Shanxi"));
       assert.equal(await page.locator(".context-card").count(), general ? 0 : 1);
-      assert.equal((await page.locator("#short-note-hint").innerText()).includes("Your route is selected"), !general);
-      assert.equal(await roles.count(), general ? 1 : 0);
-      if (general) {
-        await routeInterest.selectOption(generalChoice);
+      assert.equal((await page.locator("#short-note-hint").innerText()).includes("Your route is selected"), !flexible);
+      assert.equal(await roles.count(), flexible ? 1 : 0);
+      if (flexible) {
+        await routeInterest.selectOption(flexibleChoice);
+        if (futurePreset && flexibleChoice !== futurePreset) {
+          assert.equal(await page.locator(".context-card").count(), 0, "Changing interests removes the earlier future-route label");
+        }
         await roles.getByRole("button", { name: "Host", exact: true }).click();
         assert.equal(await roles.getByRole("button", { name: "Host", exact: true }).getAttribute("aria-pressed"), "true");
         await roles.getByRole("button", { name: "Traveler", exact: true }).click();
-        assert.equal(await routeInterest.inputValue(), generalChoice);
+        assert.equal(await routeInterest.inputValue(), flexibleChoice);
       }
     }
     const detailName = intentType === "traveler" ? "foodPreferences" : intentType === "host" ? "knowledgeAreas" : "organization";
@@ -165,13 +175,13 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
     assert.equal(submissions[0].name, "PRIVATE PENDING TEST");
     assert.equal(submissions[0].email, "private-pending@example.test");
     assert.equal(submissions[0].intentType, intentType);
-    assert.equal(submissions[0].routeContext, routeContext ?? "$undefined");
+    assert.equal(submissions[0].routeContext, submittedContext ?? "$undefined");
     if (routeContext) {
       assert.equal(submissions[0].sourcePage, entryPath);
       assert.equal(submissions[0].sourceLabel, entryLabel);
       assert.equal(await form.getAttribute("data-track-source"), entryLabel);
-      assert.equal(await form.getAttribute("data-track-route"), routeContext);
-      assert.equal(submissions[0].optionalDetails.routeInterest, general ? generalChoice : "Shanxi");
+      assert.equal(await form.getAttribute("data-track-route"), submittedContext ?? null);
+      assert.equal(submissions[0].optionalDetails.routeInterest, flexible ? flexibleChoice : "Shanxi");
     }
     assert.equal(submissions[0].optionalDetails[detailName], expectedDetail);
     assert.equal(submissions[0].optionalDetails.preferredReply, expectedChannel);
@@ -261,11 +271,11 @@ async function pendingCase(viewport, intentType, outcome, routeContext, generalC
       "Receipt identity must use the normalized submitted summary, not current editable fields");
     if (routeContext) {
       const receiptCopy = await receipt.innerText();
-      if (general) assert.doesNotMatch(receiptCopy, /China general/);
+      if (flexible) assert.doesNotMatch(receiptCopy, /China general|private China route selected/);
       else assert.match(receiptCopy, / \/ Shanxi/);
     }
     const shownInterest = await receipt.locator("p").filter({ hasText: /^Route interest: / }).allTextContents();
-    assert.deepEqual(shownInterest, general && generalChoice !== "Not sure yet" ? [`Route interest: ${generalChoice}`] : []);
+    assert.deepEqual(shownInterest, flexible && flexibleChoice !== "Not sure yet" ? [`Route interest: ${flexibleChoice}`] : []);
     if (process.env.SCREENSHOT_DIR && intentType === "traveler" && outcome === "email" && !routeContext) {
       const directory = resolve(process.env.SCREENSHOT_DIR);
       await mkdir(directory, { recursive: true });
@@ -302,6 +312,8 @@ try {
   await pendingCase({ width: 390, height: 844 }, "traveler", "email", "china-general");
   await pendingCase({ width: 390, height: 844 }, "traveler", "email", "china-general", "Not sure yet");
   await pendingCase({ width: 1280, height: 720 }, "traveler", "mailto", "china-general", "Beijing — future route");
+  await pendingCase({ width: 390, height: 844 }, "traveler", "email", "beijing", "Beijing — future route");
+  await pendingCase({ width: 1280, height: 720 }, "traveler", "mailto", "chengdu", "Huizhou");
 } finally {
   await browser.close();
 }

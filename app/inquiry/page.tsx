@@ -97,7 +97,9 @@ function parseRoute(value?: string): LocalhostRouteContext | undefined {
 export default async function InquiryPage({ searchParams }: InquiryPageProps) {
   const params = (await searchParams) || {};
   const intentType = parseIntent(firstValue(params.type)) || "traveler";
-  const routeContext = parseRoute(firstValue(params.route));
+  const requestedRoute = parseRoute(firstValue(params.route));
+  const futureInterest = requestedRoute === "beijing" || requestedRoute === "chengdu" ? requestedRoute : undefined;
+  const routeContext = futureInterest ? undefined : requestedRoute;
   const routeLocked = Boolean(routeContext && routeContext !== "china-general");
   const routeInquiry = intentType === "traveler" && routeLocked;
   const sourcePage = normalizeMetricPath(firstValue(params.sourcePage)) || "/inquiry";
@@ -140,6 +142,7 @@ export default async function InquiryPage({ searchParams }: InquiryPageProps) {
             <LocalhostIntakeForm
               contactHref={publicContactHref}
               contextLocked={routeLocked}
+              initialRouteInterest={futureInterest}
               intentType={intentType}
               routeContext={routeContext}
               sourceLabel={sourceLabel}
