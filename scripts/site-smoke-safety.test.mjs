@@ -4,9 +4,20 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const script = fileURLToPath(new URL("./site-smoke.mjs", import.meta.url));
+const hostsHtml = [
+  "<title>Hosts</title>",
+  '<link rel="canonical" href="https://localhostglobal.vercel.app/hosts">',
+  '<meta property="og:url" content="https://localhostglobal.vercel.app/hosts">',
+  '<meta property="og:title" content="Local Hosts">'
+].join("");
 const capture = `globalThis.fetch = async (url, options) => {
   const method = options.method ?? "GET";
   console.log("REQUEST " + JSON.stringify({ url, method, redirect: options.redirect }));
+  if (method === "GET" && process.env.SMOKE_TEST_ROUTE_CONTENT === "1") {
+    const path = new URL(url).pathname;
+    if (path === "/") return new Response("<title>Broken home page</title>");
+    if (path === "/hosts") return new Response(${JSON.stringify(hostsHtml)});
+  }
   if (method === "HEAD" && process.env.SMOKE_TEST_IMAGES === "1") {
     const path = new URL(url).pathname;
     const cases = {
@@ -63,4 +74,18 @@ test("share image checks reject missing, redirected, non-image, and empty assets
   assert.match(result.stderr, /FAIL \/images\/shanxi-ancient-grotto\.png: .+text\/html/);
   assert.match(result.stderr, /FAIL \/images\/shaolin-temple-gate\.png: .+length 0\)/);
   assert.match(result.stdout, /PASS \/images\/temple-of-heaven-centered-hero\.png: PNG share image \(28345 bytes\)/);
+});
+
+test("an HTTP 200 with missing content is not logged as a passing page", () => {
+  const result = spawnSync(process.execPath, ["--import", preload, script], {
+    encoding: "utf8",
+    env: { SITE_URL: "http://127.0.0.1:3118", SMOKE_READ_ONLY: "1", SMOKE_TEST_ROUTE_CONTENT: "1" },
+    timeout: 5000
+  });
+  assert.equal(result.status, 1, result.error?.message);
+  assert.match(result.stderr, /^FAIL \/: missing expected content: China\./m);
+  assert.match(result.stderr, /^FAIL \/: canonical and Open Graph URLs/m);
+  assert.doesNotMatch(result.stdout, /^PASS \/ \(/m);
+  assert.match(result.stdout, /^PASS \/hosts \(\d+ bytes\)$/m);
+  assert.doesNotMatch(result.stderr, /^FAIL \/hosts:/m);
 });

@@ -137,62 +137,60 @@ const shareTitles = new Set();
 const canonicalUrl = (path) => path === "/" ? productionUrl : `${productionUrl}${path}`;
 
 for (const path of routes) {
+  let pageFailed = false;
+  const failPage = (reason) => {
+    console.error(`FAIL ${path}: ${reason}`);
+    pageFailed = true;
+    failed = true;
+  };
   const response = await request(path);
   const body = await response.text();
   const expected = expectedContent.get(path) || [];
 
   if (response.status !== 200) {
-    console.error(`FAIL ${path}: HTTP ${response.status}`);
-    failed = true;
+    failPage(`HTTP ${response.status}`);
     continue;
   }
 
   if (expectedRevision !== undefined) {
     const actualRevision = response.headers.get("x-localhost-revision");
     if (actualRevision !== expectedRevision) {
-      console.error(`FAIL ${path}: expected revision ${expectedRevision}, got ${actualRevision ?? "no revision header"}`);
-      failed = true;
+      failPage(`expected revision ${expectedRevision}, got ${actualRevision ?? "no revision header"}`);
       continue;
     }
   }
 
   if ((path === "/trust" || path === "/inquiry") && body.includes("usually replies")) {
-    console.error(`FAIL ${path}: a reply target must not be described as observed performance`);
-    failed = true;
+    failPage("a reply target must not be described as observed performance");
   }
 
   for (const marker of expected) {
     if (!body.includes(marker)) {
-      console.error(`FAIL ${path}: missing expected content: ${marker}`);
-      failed = true;
+      failPage(`missing expected content: ${marker}`);
     }
   }
 
   for (const marker of retiredEditorialCopy) {
     if (body.includes(marker)) {
-      console.error(`FAIL ${path}: internal editorial direction remains: ${marker}`);
-      failed = true;
+      failPage(`internal editorial direction remains: ${marker}`);
     }
   }
 
   for (const marker of expectedTracking.get(path) || []) {
     if (!body.includes(marker)) {
-      console.error(`FAIL ${path}: missing tracking marker: ${marker}`);
-      failed = true;
+      failPage(`missing tracking marker: ${marker}`);
     }
   }
 
   const canonicalHref = canonicalUrl(path);
   if (!body.includes(`rel="canonical" href="${canonicalHref}"`) ||
     !body.includes(`property="og:url" content="${canonicalHref}"`)) {
-    console.error(`FAIL ${path}: canonical and Open Graph URLs must match ${canonicalHref}`);
-    failed = true;
+    failPage(`canonical and Open Graph URLs must match ${canonicalHref}`);
   }
   const title = body.match(/<title>([^<]+)<\/title>/)?.[1];
   const shareTitle = body.match(/property="og:title" content="([^"]+)"/)?.[1];
   if (!title || titles.has(title) || !shareTitle || shareTitles.has(shareTitle)) {
-    console.error(`FAIL ${path}: expected distinct browser and Open Graph titles`);
-    failed = true;
+    failPage("expected distinct browser and Open Graph titles");
   }
   titles.add(title);
   shareTitles.add(shareTitle);
@@ -204,18 +202,15 @@ for (const path of routes) {
         `property="og:image" content="${productionUrl}${shareImage}"`
       )
     ) {
-      console.error(`FAIL ${path}: missing page-specific Open Graph image`);
-      failed = true;
+      failPage("missing page-specific Open Graph image");
     }
     if (!body.includes('name="twitter:card" content="summary_large_image"')) {
-      console.error(`FAIL ${path}: missing large Twitter share card`);
-      failed = true;
+      failPage("missing large Twitter share card");
     }
   }
 
   if (activeRoutePaths.has(path) && !body.includes("data-route-page")) {
-    console.error(`FAIL ${path}: missing route page marker`);
-    failed = true;
+    failPage("missing route page marker");
     continue;
   }
 
@@ -226,17 +221,13 @@ for (const path of routes) {
       !body.includes('data-representation-options="optional"') ||
       !body.includes('data-reply-preference="optional"'))
   ) {
-    console.error("FAIL /inquiry: identity or reply-preference fields are missing");
-    failed = true;
+    failPage("identity or reply-preference fields are missing");
   }
 
   if (activeRoutePaths.has(path)) {
     for (const retiredHeading of retiredRouteHeadings) {
       if (body.includes(retiredHeading)) {
-        console.error(
-          `FAIL ${path}: retired repetitive route heading remains: ${retiredHeading}`
-        );
-        failed = true;
+        failPage(`retired repetitive route heading remains: ${retiredHeading}`);
       }
     }
 
@@ -249,18 +240,18 @@ for (const path of routes) {
 
     for (const section of requiredRouteSections) {
       if (!body.includes(section)) {
-        console.error(`FAIL ${path}: missing compact route section: ${section}`);
-        failed = true;
+        failPage(`missing compact route section: ${section}`);
       }
     }
 
     if (!body.includes('data-track-source="route_final"')) {
-      console.error(`FAIL ${path}: missing end-of-chapter inquiry path`);
-      failed = true;
+      failPage("missing end-of-chapter inquiry path");
     }
   }
 
-  console.log(`PASS ${path} (${body.length} bytes)${expectedRevision ? ` revision ${expectedRevision}` : ""}`);
+  if (!pageFailed) {
+    console.log(`PASS ${path} (${Buffer.byteLength(body)} bytes)${expectedRevision ? ` revision ${expectedRevision}` : ""}`);
+  }
 }
 
 for (const path of new Set(expectedShareImages.values())) {
