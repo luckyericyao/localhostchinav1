@@ -157,6 +157,53 @@ try {
   assert.notEqual(await page.evaluate(() => document.activeElement?.id), "main-content");
   console.log("PASS route comparison does not force focus for pointer navigation");
 
+  const discoveryLinks = [
+    ["/", ".discovery-scene-link", "/china/shanxi"],
+    ["/", ".discovery-feature-note a.text-link", "/china/shanxi"],
+    ["/", ".discovery-chapter-image[href='/china/shaolin']", "/china/shaolin"],
+    ["/", ".discovery-chapter-copy a[href='/china/huizhou']", "/china/huizhou"],
+    ["/", ".discovery-index-link", "/journeys"],
+    ["/china", ".china-atlas-image[href='/china/shanghai']", "/china/shanghai"],
+    ["/china", ".china-atlas-copy a[href='/china/shaolin']", "/china/shaolin"],
+    ["/china", "main a.text-link[href='/journeys']", "/journeys"],
+    ["/journeys", ".journeys-decision-copy a[href='/china']", "/china", true],
+    ["/journeys", ".discovery-conversation a[href='/china']", "/china"],
+    ["/china/shanxi", ".chapter-continuation-link[href='/china/huizhou']", "/china/huizhou"]
+  ];
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    let checked = 0;
+    for (const [source, selector, destination, desktopOnly] of discoveryLinks) {
+      await visit(page, source);
+      const link = page.locator(selector);
+      if (desktopOnly && width === 390) {
+        assert.equal(await link.isVisible(), false);
+        continue;
+      }
+      await page.waitForFunction((path) => window.localhostDataLayer?.some((event) =>
+        event.event === "page_view" && event.path === path), source);
+      assert.equal(await link.isVisible(), true, `${width}px: ${source} ${selector}`);
+      await link.press("Enter");
+      await page.waitForURL(new URL(destination, base).href);
+      await page.waitForFunction(() => document.activeElement?.id === "main-content");
+      await page.keyboard.press("Tab");
+      assert.equal(await page.evaluate(() => Boolean(document.activeElement?.closest("main"))), true,
+        `${width}px: Tab after ${source} ${selector} must stay in ${destination}'s main content`);
+      checked += 1;
+    }
+    console.log(`PASS ${width}px: ${checked} discovery links continue keyboard navigation in the destination main content`);
+  }
+
+  await visit(page, "/");
+  await page.waitForFunction(() => window.localhostDataLayer?.some((event) =>
+    event.event === "page_view" && event.path === "/"));
+  await page.locator(".discovery-scene-link").click();
+  await page.waitForURL(new URL("/china/shanxi", base).href);
+  await page.waitForFunction(() => window.localhostDataLayer?.some((event) =>
+    event.event === "page_view" && event.path === "/china/shanxi"));
+  assert.notEqual(await page.evaluate(() => document.activeElement?.id), "main-content");
+  console.log("PASS homepage discovery does not force focus for pointer navigation");
+
   await page.setViewportSize({ width: 1280, height: 800 });
   await visit(page, "/travelers");
   assert.equal(await page.locator(".mobile-menu").isVisible(), false);

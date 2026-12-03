@@ -66,6 +66,7 @@ export default function JourneysPage() {
               </p>
               <Link
                 className="text-link"
+                data-focus-destination
                 href="/china"
               >
                 Explore the regional context
@@ -149,7 +150,7 @@ export default function JourneysPage() {
               >
                 Begin a conversation
               </Link>
-              <Link className="text-link" href="/china">
+              <Link className="text-link" data-focus-destination href="/china">
                 Return to China
               </Link>
             </div>

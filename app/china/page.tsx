@@ -57,6 +57,7 @@ export default function ChinaPage() {
                     className="china-atlas-image"
                     href={`/china/${chapter.slug}`}
                     aria-label={`Explore ${chapter.place}`}
+                    data-focus-destination
                     data-track-event="route_select"
                     data-track-route={chapter.place}
                     data-track-source="china_featured_routes"
@@ -74,7 +75,7 @@ export default function ChinaPage() {
                   <p className="china-atlas-perspective">{chapter.perspective}</p>
                   <p>{chapter.regionalContext}</p>
                   <p className="discovery-setting">{chapter.setting}</p>
-                  <Link className="text-link" href={`/china/${chapter.slug}`} data-track-event="route_select" data-track-route={chapter.place} data-track-source="china_featured_routes">Explore {chapter.place}</Link>
+                  <Link className="text-link" href={`/china/${chapter.slug}`} data-focus-destination data-track-event="route_select" data-track-route={chapter.place} data-track-source="china_featured_routes">Explore {chapter.place}</Link>
                 </div>
               </article>
             ))}
@@ -86,7 +87,7 @@ export default function ChinaPage() {
           <h2 id="china-practical-title">Then consider the journey.</h2>
           <p>Compare time, arrival cities, and pace on the Routes page. Host involvement, transport, costs, and support are agreed separately before a journey is confirmed.</p>
           <div className="discovery-context-links">
-            <Link className="text-link" href="/journeys">Compare the four routes</Link>
+            <Link className="text-link" data-focus-destination href="/journeys">Compare the four routes</Link>
             <Link className="text-link" href="/travelers">How a journey is supported</Link>
             <Link className="text-link" href="/trust">Trust & care</Link>
           </div>
