@@ -310,6 +310,7 @@ export function ChinaRoutePage({ route }: ChinaRoutePageProps) {
                 <li key={item.slug}>
                   <Link
                     className="chapter-continuation-link"
+                    data-focus-destination
                     data-track-event="route_select"
                     data-track-route={item.place}
                     data-track-source="route_page"

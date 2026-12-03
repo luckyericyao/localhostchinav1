@@ -55,6 +55,7 @@ export default function Home() {
           <figure className="discovery-feature-figure">
             <Link
               className="discovery-scene-link"
+              data-focus-destination
               data-track-event="route_select"
               data-track-route="Shanxi"
               data-track-source="homepage_featured_routes"
@@ -77,7 +78,7 @@ export default function Home() {
           <div className="discovery-feature-note">
             <p className="discovery-setting">{shanxi.setting}</p>
             <p>{shanxi.introduction}</p>
-            <Link className="text-link" href="/china/shanxi" data-track-event="route_select" data-track-route="Shanxi" data-track-source="homepage_featured_routes">Into Shanxi</Link>
+            <Link className="text-link" href="/china/shanxi" data-focus-destination data-track-event="route_select" data-track-route="Shanxi" data-track-source="homepage_featured_routes">Into Shanxi</Link>
           </div>
         </section>
 
@@ -93,6 +94,7 @@ export default function Home() {
                   className="discovery-chapter-image"
                   href={`/china/${chapter.slug}`}
                   aria-label={`Explore ${chapter.place}`}
+                  data-focus-destination
                   data-track-event="route_select"
                   data-track-route={chapter.place}
                   data-track-source="homepage_featured_routes"
@@ -116,11 +118,11 @@ export default function Home() {
                   <h3>{chapter.place}</h3>
                 </div>
                 <p>{chapter.introduction}</p>
-                <Link className="text-link" href={`/china/${chapter.slug}`} data-track-event="route_select" data-track-route={chapter.place} data-track-source="homepage_featured_routes">Explore {chapter.place}</Link>
+                <Link className="text-link" href={`/china/${chapter.slug}`} data-focus-destination data-track-event="route_select" data-track-route={chapter.place} data-track-source="homepage_featured_routes">Explore {chapter.place}</Link>
               </div>
             </article>
           ))}
-          <Link className="text-link discovery-index-link" href="/journeys">See the four routes together</Link>
+          <Link className="text-link discovery-index-link" data-focus-destination href="/journeys">See the four routes together</Link>
         </section>
 
         <section className="discovery-orientation" aria-labelledby="orientation-title">
