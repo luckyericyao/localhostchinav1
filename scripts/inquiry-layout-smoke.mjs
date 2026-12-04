@@ -127,9 +127,15 @@ try {
       route.fulfill({ status: 200, body: "" })
     );
 
-    for (const path of ["/inquiry", "/inquiry?route=shanxi&type=traveler", "/inquiry?route=beijing&type=traveler"]) {
+    const entries = ["/inquiry", "/inquiry?route=shanxi&type=traveler", "/inquiry?route=beijing&type=traveler"];
+    if ([320, 375, 390].includes(viewport.width)) entries.push("/inquiry?type=host", "/inquiry?type=partner");
+
+    for (const path of entries) {
       const activeRoute = path.includes("route=shanxi");
       const futureRoute = path.includes("route=beijing");
+      const nonTravelerRole = {
+        host: "Host", partner: "Partner"
+      }[new URL(path, baseUrl).searchParams.get("type")];
       const response = await page.goto(`${baseUrl}${path}`, { waitUntil: "load" });
       assert.equal(response.status(), 200, path);
       assert.equal(await page.locator("h1").innerText(),
@@ -141,6 +147,10 @@ try {
           .getBoundingClientRect().bottom + window.scrollY,
         noteBottom: document.querySelector("#inquiry-short-note")
           .getBoundingClientRect().bottom + window.scrollY,
+        requiredFields: [...document.querySelectorAll("form[data-inquiry-form] [required]")].map((field) => ({
+          id: field.id,
+          bottom: field.getBoundingClientRect().bottom + window.scrollY
+        })),
         warningBeforeNote: document.querySelector("#short-note-privacy").getBoundingClientRect().bottom <=
           document.querySelector("#inquiry-short-note").getBoundingClientRect().top,
         limit: window.innerHeight * 1.5,
@@ -150,17 +160,25 @@ try {
         minimumControl: Math.min(...[...document.querySelectorAll(
           "#inquiry-name, #inquiry-email, #inquiry-short-note, .role-tab, button[type=submit]"
         )].map((element) => element.getBoundingClientRect().height)),
-        representativeTarget: document.querySelector(".representative-toggle")
-          .getBoundingClientRect().height,
+        representativeTarget: document.querySelector(".representative-toggle")?.getBoundingClientRect().height,
         formBox: document.querySelector(".localhost-intake-form").getBoundingClientRect().toJSON(),
         copyBox: document.querySelector(".inquiry-copy").getBoundingClientRect().toJSON()
       }));
       assert.equal(layout.overflow, false, `${path}: horizontal overflow`);
-      assert.ok(layout.representativeTarget >= 44, "Representative target below 44px");
       assert.ok(layout.minimumControl >= 44, "A primary field or action is below 44px");
-      const firstBlockBottom = viewport.width === 320 || futureRoute ? layout.noteBottom : layout.submitBottom;
-      assert.ok(firstBlockBottom <= layout.limit,
-        `${path} at ${viewport.width}x${viewport.height}: first block ${firstBlockBottom} > ${layout.limit}`);
+      if (!nonTravelerRole) {
+        assert.ok(layout.representativeTarget >= 44, "Representative target below 44px");
+        const firstBlockBottom = viewport.width === 320 || futureRoute ? layout.noteBottom : layout.submitBottom;
+        assert.ok(firstBlockBottom <= layout.limit,
+          `${path} at ${viewport.width}x${viewport.height}: first block ${firstBlockBottom} > ${layout.limit}`);
+      }
+      assert.deepEqual(layout.requiredFields.map(({ id }) => id), [
+        "inquiry-name", "inquiry-email", "inquiry-short-note"
+      ], `${path}: the short inquiry has only three required fields`);
+      for (const { id, bottom } of layout.requiredFields) {
+        assert.ok(bottom <= layout.limit,
+          `${path} at ${viewport.width}x${viewport.height}: ${id} ends at ${bottom}, beyond ${layout.limit}`);
+      }
       assert.equal(layout.identityStacked, viewport.width === 320);
       if (viewport.width <= 1080) {
         assert.ok(layout.formBox.bottom <= layout.copyBox.top, "Single-column guidance must follow the form");
@@ -183,6 +201,12 @@ try {
       const representative = page.getByRole("checkbox", {
         name: "I am arranging this on behalf of a traveler"
       });
+      if (nonTravelerRole) {
+        assert.equal(await page.getByRole("button", { name: nonTravelerRole, exact: true, pressed: true }).count(), 1);
+        assert.equal(await representative.count(), 0);
+        console.log(`PASS ${viewport.width}x${viewport.height} ${path}: role selected, required fields within 1.5 screens, privacy warning first`);
+        continue;
+      }
       await representative.focus();
       await page.keyboard.press("Space");
       assert.equal(await representative.isChecked(), true);
