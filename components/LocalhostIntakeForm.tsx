@@ -314,6 +314,7 @@ export function LocalhostIntakeForm({
 }: LocalhostIntakeFormProps) {
   // Keep the server-rendered controls inert until the submit handler is ready.
   const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const detailsPanelId = useId();
   const [activeIntent, setActiveIntent] = useState<LocalhostIntentType>(intentType);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [email, setEmail] = useState("");
@@ -821,7 +822,7 @@ export function LocalhostIntakeForm({
       </div>
 
       <button
-        aria-controls="optional-route-details"
+        aria-controls={detailsPanelId}
         aria-expanded={detailsOpen}
         className="optional-toggle"
         data-track-event="optional_details"
@@ -835,8 +836,8 @@ export function LocalhostIntakeForm({
         {detailsOpen ? `Hide ${optionalScope} details` : `Add ${optionalScope} details — optional`}
       </button>
 
-      {detailsOpen ? (
-        <div className="optional-details" id="optional-route-details">
+      <div className="optional-details" hidden={!detailsOpen} id={detailsPanelId}>
+        {detailsOpen ? <>
           <p>Fill only what is easy now. The examples are prompts, not requirements.</p>
           <div className="optional-detail-steps">
             {activeIntent === "traveler" ? (
@@ -928,8 +929,8 @@ export function LocalhostIntakeForm({
           <div className="localhost-intake-actions">
             {submitButton}
           </div>
-        </div>
-      ) : null}
+        </> : null}
+      </div>
 
       {error && !errorField && !hasVisibleDetailError ? (
         <div className="form-status form-status--error">

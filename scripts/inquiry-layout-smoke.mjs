@@ -187,7 +187,17 @@ try {
       await page.keyboard.press("Space");
       assert.equal(await representative.isChecked(), true);
       await page.locator('select[name="inquiryMadeBy"]').selectOption("Family office");
-      await page.getByRole("button", { name: "Add route details — optional" }).click();
+      const toggle = page.locator(".optional-toggle");
+      const panel = page.locator(".optional-details");
+      const panelId = await toggle.getAttribute("aria-controls");
+      assert.ok(panelId);
+      assert.equal(await panel.getAttribute("id"), panelId);
+      assert.equal(await panel.isVisible(), false);
+      assert.equal(await panel.locator("input,textarea,select,button").count(), 0);
+      await toggle.press("Enter");
+      await panel.waitFor({ state: "visible" });
+      assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+      assert.equal(await panel.getAttribute("id"), panelId);
       assert.equal(await page.locator('select[name="inquiryMadeBy"]').count(), 1);
       assert.equal(await page.locator('input[name="travelerOrPrincipal"]').count(), 1);
       const submitButtons = page.locator('button[type="submit"]');
@@ -216,6 +226,11 @@ try {
         }))
       );
       assert.deepEqual(violations, [], `${path}: expanded form accessibility`);
+      await toggle.press("Enter");
+      await panel.waitFor({ state: "hidden" });
+      assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+      assert.equal(await panel.getAttribute("id"), panelId);
+      assert.equal(await panel.locator("input,textarea,select,button").count(), 0);
       await representative.uncheck();
       assert.equal(await page.locator('select[name="inquiryMadeBy"]').count(), 0);
       assert.equal(await page.locator('input[name="travelerOrPrincipal"]').count(), 0);
