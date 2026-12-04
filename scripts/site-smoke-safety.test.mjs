@@ -11,6 +11,7 @@ const hostsHtml = [
   '<meta property="og:title" content="Local Hosts">'
 ].join("");
 const capture = `const pages = [];
+let droppedShareRequest = false;
 globalThis.fetch = async (url, options) => {
   const method = options.method ?? "GET";
   const path = new URL(url).pathname;
@@ -18,6 +19,10 @@ globalThis.fetch = async (url, options) => {
   const revisionCase = process.env.SMOKE_TEST_REVISION;
   if (revisionCase) {
     if (method === "HEAD") {
+      if (revisionCase === "dropped-share" && path === "/images/shanghai-bund-walk.png" && !droppedShareRequest) {
+        droppedShareRequest = true;
+        throw new TypeError("fetch failed", { cause: { code: "ECONNRESET" } });
+      }
       if (revisionCase === "missing-asset") return new Response(null, { status: 404 });
       return new Response(null, { headers: { "content-type": "image/png", "content-length": "10" } });
     }
@@ -117,4 +122,25 @@ test("only a pure revision mismatch is retryable", () => {
     assert.match(result.stderr, /^PENDING \/china: expected revision/m);
     assert.doesNotMatch(result.stdout, /^PASS \/china \(/m);
   }
+});
+
+test("a transient share-image failure does not mask a revision mismatch or cause a write", () => {
+  const result = spawnSync(process.execPath, ["--import", preload, script], {
+    encoding: "utf8",
+    env: {
+      SITE_URL: "https://localhostglobal.vercel.app",
+      SITE_REVISION: "b".repeat(40),
+      SMOKE_TEST_REVISION: "dropped-share"
+    },
+    timeout: 5000
+  });
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /Retrying HEAD \/images\/shanghai-bund-walk\.png/);
+  assert.match(result.stderr, /^PENDING \/china: expected revision/m);
+  assert.match(result.stdout, /^PASS \/images\/shanghai-bund-walk\.png:/m);
+  const requests = result.stdout.split("\n").filter((line) => line.startsWith("REQUEST "))
+    .map((line) => JSON.parse(line.slice("REQUEST ".length)));
+  assert.equal(requests.filter(({ url }) => url.endsWith("/images/shanghai-bund-walk.png")).length, 2);
+  assert.equal(requests.filter(({ method }) => method === "HEAD").length, 10);
+  assert.ok(requests.every(({ method, redirect }) => method !== "POST" && redirect === "manual"));
 });

@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { requestSmokeResource } from "./smoke-request.mjs";
 
 const productionUrl = "https://localhostglobal.vercel.app";
 const legacyUrl = "https://localhostchinav1.vercel.app";
@@ -47,9 +48,7 @@ function resolveRevision() {
 
 export async function verifyLegacyInquiryRedirect(request = fetch) {
   const expected = `${productionUrl}${savedInquiryPath}`;
-  const response = await request(`${legacyUrl}${savedInquiryPath}`, {
-    method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(15000)
-  });
+  const response = await requestSmokeResource(`${legacyUrl}${savedInquiryPath}`, { method: "HEAD" }, request);
   if (response.status !== 308 || response.headers.get("location") !== expected) {
     throw new Error("Legacy inquiry link must permanently redirect to production with the route and source parameters intact.");
   }

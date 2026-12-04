@@ -1,3 +1,5 @@
+import { requestSmokeResource } from "./smoke-request.mjs";
+
 const baseUrl = (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 const hostname = new URL(baseUrl).hostname;
 const readOnly = process.env.SMOKE_READ_ONLY === "1" ||
@@ -9,11 +11,7 @@ if (expectedRevision !== undefined &&
 }
 
 function request(path, options) {
-  return fetch(`${baseUrl}${path}`, {
-    ...options,
-    redirect: "manual",
-    signal: AbortSignal.timeout(15000)
-  });
+  return requestSmokeResource(`${baseUrl}${path}`, options);
 }
 
 const routes = [
