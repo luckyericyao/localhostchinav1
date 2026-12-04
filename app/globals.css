@@ -3023,6 +3023,10 @@ a.text-link {
   padding: 24px;
 }
 
+.optional-details[hidden] {
+  display: none;
+}
+
 .optional-details > p {
   color: var(--warm-gray);
   margin-bottom: 0;
