@@ -159,8 +159,10 @@ pnpm release:check
 
 During deployment, `pnpm release:check --wait` can repeat the entire check
 up to twice, waiting five seconds between attempts, when the only failures
-are pages reporting a different well-formed SHA. Other failures are not
-retried, and every retry must still target the original `main` SHA.
+are pages reporting a different well-formed SHA. Every full retry must
+still target the original `main` SHA. Individual `GET` and `HEAD` requests
+may retry once after a transient connection error or timeout. HTTP error
+responses and writes are not retried.
 
 This reads `origin`'s `main` directly before and after checking
 `https://localhostglobal.vercel.app`. It does not rely on the local tracking
@@ -170,7 +172,7 @@ missing or different `X-Localhost-Revision`. The header comes from Vercel's
 build-time Git SHA; builds without it omit the header rather than guessing.
 The smoke also checks the nine published share images with `HEAD` requests:
 each must serve a nonempty PNG directly, without downloading the image body.
-The production release check also uses one `HEAD` against the old domain to
+The production release check also uses a `HEAD` against the old domain to
 verify that a saved inquiry link redirects with its route and source intact.
 For a deliberately pinned check, run `SITE_URL=<url> SITE_REVISION=<full-sha> pnpm smoke`.
 Neither command verifies inbox delivery or the human reply.
