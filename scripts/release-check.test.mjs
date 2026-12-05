@@ -1,10 +1,78 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkProductionRelease, parseProductionRevision, verifyLegacyInquiryRedirect } from "./release-check.mjs";
+import { checkProductionRelease, parseProductionRevision, readProductionRevision, verifyLegacyInquiryRedirect } from "./release-check.mjs";
 
 const first = "a".repeat(40);
 const next = "b".repeat(40);
 const main = "refs/heads/main";
+const github = "https://github.com/luckyericyao/localhostchinav1.git";
+
+function gitFixture(results, remote = github) {
+  let reads = 0;
+  const warnings = [];
+  return {
+    get reads() { return reads; },
+    warnings,
+    readRevision: () => readProductionRevision({
+      warn(message) { warnings.push(message); },
+      run(command, args, { env, timeout, stdio }) {
+        assert.equal(command, "git");
+        assert.equal(env.GIT_TERMINAL_PROMPT, "0");
+        assert.equal(env.GCM_INTERACTIVE, "never");
+        assert.equal(timeout, 15000);
+        assert.deepEqual(stdio, ["ignore", "pipe", "pipe"]);
+        if (args[0] === "remote") {
+          assert.deepEqual(args, ["remote", "get-url", "origin"]);
+          return remote + "\n";
+        }
+        assert.deepEqual(args, ["ls-remote", "--exit-code", "origin", main]);
+        const result = results[reads++];
+        if (result instanceof Error) throw result;
+        return result;
+      }
+    })
+  };
+}
+
+test("retries a read-only Git transport failure once without exposing its diagnostics", () => {
+  const reset = Object.assign(new Error("PRIVATE TRANSPORT DETAIL"), { stderr: "Recv failure: Connection reset by peer" });
+  for (const failure of [reset, Object.assign(new Error("PRIVATE DETAIL"), { code: "ETIMEDOUT" })]) {
+    const fixture = gitFixture([failure, `${first}\t${main}\n`]);
+    assert.equal(fixture.readRevision(), first);
+    assert.equal(fixture.reads, 2);
+    assert.deepEqual(fixture.warnings, ["Temporary connection error reading GitHub main. Retrying this read once."]);
+  }
+  const fixture = gitFixture([reset, reset]);
+  assert.throws(fixture.readRevision, { message: "Could not read GitHub origin/main. Check the remote and connection, then retry." });
+  assert.equal(fixture.reads, 2);
+  assert.equal(fixture.warnings.length, 1);
+});
+
+test("does not retry denied access, invalid Git output, or an unexpected remote", () => {
+  const denied = gitFixture([Object.assign(new Error("PRIVATE CREDENTIAL"), { stderr: "Authentication failed" })]);
+  assert.throws(denied.readRevision, { message: "Could not read GitHub origin/main. Check the remote and connection, then retry." });
+  assert.equal(denied.reads, 1);
+  assert.deepEqual(denied.warnings, []);
+
+  const invalid = gitFixture([`bad\t${main}\n`]);
+  assert.throws(invalid.readRevision, /exactly one full revision/);
+  assert.equal(invalid.reads, 1);
+
+  const wrongOrigin = gitFixture([], "https://example.org/elsewhere.git");
+  assert.throws(wrongOrigin.readRevision, /Origin must point to/);
+  assert.equal(wrongOrigin.reads, 0);
+});
+
+test("recovering the final remote read does not hide new commits on main", async () => {
+  const reset = Object.assign(new Error("read failed"), { code: "ECONNRESET" });
+  const fixture = gitFixture([`${first}\t${main}\n`, reset, `${next}\t${main}\n`]);
+  await assert.rejects(checkProductionRelease({
+    readRevision: fixture.readRevision,
+    runSmoke: () => ({ status: 0 }),
+    verifyLegacy() {}
+  }), /GitHub main moved/);
+  assert.equal(fixture.reads, 3);
+});
 
 test("reads exactly one full Git revision for main", () => {
   assert.equal(parseProductionRevision(`${first}\t${main}\n`), first);

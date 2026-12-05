@@ -16,15 +16,26 @@ const productionRemotes = new Set([
   "ssh://git@github.com/luckyericyao/localhostchinav1.git"
 ]);
 
-function git(args) {
+function git(args, { run, warn, retryTransport = false }) {
+  const read = () => run("git", args, {
+    encoding: "utf8",
+    env: { ...process.env, LC_ALL: "C", GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" },
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: 15000
+  });
   try {
-    return execFileSync("git", args, {
-      encoding: "utf8",
-      env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" },
-      stdio: ["ignore", "pipe", "pipe"],
-      timeout: 15000
-    });
-  } catch {
+    return read();
+  } catch (error) {
+    const temporary = error?.code === "ETIMEDOUT" || error?.code === "ECONNRESET" ||
+      /connection reset by peer|(?:connection|operation) timed out|could not resolve host/i.test(error?.stderr ?? "");
+    if (retryTransport && temporary) {
+      warn("Temporary connection error reading GitHub main. Retrying this read once.");
+      try {
+        return read();
+      } catch {
+        // Report the same credential-free error after a failed retry.
+      }
+    }
     // Git transport diagnostics may include configured remote credentials.
     throw new Error("Could not read GitHub origin/main. Check the remote and connection, then retry.");
   }
@@ -38,12 +49,14 @@ export function parseProductionRevision(output) {
   return revision;
 }
 
-function resolveRevision() {
-  const remote = git(["remote", "get-url", "origin"]).trim();
+export function readProductionRevision({ run = execFileSync, warn = console.warn } = {}) {
+  const remote = git(["remote", "get-url", "origin"], { run, warn }).trim();
   if (!productionRemotes.has(remote)) {
     throw new Error("Origin must point to luckyericyao/localhostchinav1 to verify production.");
   }
-  return parseProductionRevision(git(["ls-remote", "--exit-code", "origin", productionRef]));
+  return parseProductionRevision(git(["ls-remote", "--exit-code", "origin", productionRef], {
+    run, warn, retryTransport: true
+  }));
 }
 
 export async function verifyLegacyInquiryRedirect(request = fetch) {
@@ -55,7 +68,7 @@ export async function verifyLegacyInquiryRedirect(request = fetch) {
 }
 
 export async function checkProductionRelease({
-  readRevision = resolveRevision,
+  readRevision = readProductionRevision,
   runSmoke = spawnSync,
   verifyLegacy = verifyLegacyInquiryRedirect,
   waitForPropagation = false,
