@@ -163,6 +163,8 @@ are pages reporting a different well-formed SHA. Every full retry must
 still target the original `main` SHA. Individual `GET` and `HEAD` requests
 may retry once after a transient connection error or timeout. HTTP error
 responses and writes are not retried.
+The read-only GitHub SHA lookup also retries a recognized connection error
+once; an authentication error, invalid revision, or changed `main` still fails.
 
 This reads `origin`'s `main` directly before and after checking
 `https://localhostglobal.vercel.app`. It does not rely on the local tracking
