@@ -2579,18 +2579,29 @@ a.text-link {
   grid-area: context;
 }
 
+.inquiry-shell--wide > .inquiry-email-fallback {
+  display: none;
+  grid-area: form;
+}
+
+.inquiry-shell--wide > .localhost-intake-form[inert] + .inquiry-email-fallback,
+.inquiry-shell--wide > .inquiry-email-fallback:focus-within {
+  display: block;
+}
+
+/* Reserve the form's space while script loading or keyboard focus keeps email available. */
+.inquiry-shell--wide > .localhost-intake-form[inert],
+.inquiry-shell--wide:has(> .inquiry-email-fallback:focus-within) > .localhost-intake-form {
+  visibility: hidden;
+}
+
+.inquiry-email-fallback .button {
+  margin-top: 12px;
+}
+
 @media (scripting: none) {
-  .inquiry-intake-section .localhost-intake-form {
+  .inquiry-shell--wide > .localhost-intake-form[inert] {
     display: none;
-  }
-
-  .inquiry-email-fallback {
-    display: block;
-    grid-area: form;
-  }
-
-  .inquiry-email-fallback .button {
-    margin-top: 12px;
   }
 }
 
@@ -4880,9 +4891,8 @@ a:focus-visible,
   }
 
   .inquiry-shell--wide {
-    display: flex;
-    flex-direction: column;
     gap: 28px;
+    grid-template-columns: minmax(0, 1fr);
     padding: 20px;
   }
 
