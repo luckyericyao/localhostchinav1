@@ -140,17 +140,6 @@ export default async function InquiryPage({ searchParams }: InquiryPageProps) {
           tabIndex={-1}
         >
           <div className="inquiry-shell inquiry-shell--wide">
-            <noscript className="inquiry-email-fallback">
-              <div className="inquiry-copy">
-                <h2>Begin by email.</h2>
-                {requestedChapter ? (
-                  <p>Route interest: {requestedChapter}{futureInterest ? " (in development)" : ""}.</p>
-                ) : null}
-                <p>Begin with your name, email, and one sentence.</p>
-                <p>{inquirySensitiveInformationWarning}</p>
-                <a className="button button--dark" href={fallbackEmailHref}>Write to Localhost directly</a>
-              </div>
-            </noscript>
             <LocalhostIntakeForm
               contactHref={publicContactHref}
               contextLocked={routeLocked}
@@ -160,6 +149,15 @@ export default async function InquiryPage({ searchParams }: InquiryPageProps) {
               sourceLabel={sourceLabel}
               sourcePage={sourcePage}
             />
+            <div className="inquiry-email-fallback inquiry-copy">
+              <h2>Begin by email.</h2>
+              {requestedChapter ? (
+                <p>Route interest: {requestedChapter}{futureInterest ? " (in development)" : ""}.</p>
+              ) : null}
+              <p>Begin with your name, email, and one sentence.</p>
+              <p>{inquirySensitiveInformationWarning}</p>
+              <a className="button button--dark" href={fallbackEmailHref}>Write to Localhost directly</a>
+            </div>
             <div className="inquiry-copy">
               <div className="inquiry-copy-intro">
                 <p className="eyebrow">Step 1: Start</p>

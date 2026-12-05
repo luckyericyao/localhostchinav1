@@ -9,13 +9,13 @@ const browser = await chromium.launch({
   headless: true
 });
 
-async function checkBeforeHydration(javaScriptEnabled, chapter = "shanxi", intent = "traveler") {
+async function checkIntakeFallback(mode, chapter = "shanxi", intent = "traveler") {
   const url = new URL("/inquiry", baseUrl);
   if (chapter) url.searchParams.set("route", chapter);
   url.searchParams.set("type", intent);
   url.searchParams.set("sourceLabel", "PRIVATE SOURCE LABEL");
   const context = await browser.newContext({
-    javaScriptEnabled,
+    javaScriptEnabled: mode !== "disabled",
     serviceWorkers: "block",
     viewport: { width: 390, height: 844 }
   });
@@ -39,7 +39,10 @@ async function checkBeforeHydration(javaScriptEnabled, chapter = "shanxi", inten
           return route.abort();
         }
       }
-      if (request.resourceType() === "script") await scriptsReady;
+      if (request.resourceType() === "script") {
+        if (mode === "blocked") return route.abort();
+        await scriptsReady;
+      }
       return route.continue();
     });
 
@@ -53,47 +56,44 @@ async function checkBeforeHydration(javaScriptEnabled, chapter = "shanxi", inten
     assert.equal(await submit.isDisabled(), true);
 
     const contact = page.getByRole("link", { name: "Write to Localhost directly" });
-    if (javaScriptEnabled) {
-      await submit.scrollIntoViewIfNeeded();
-      const button = await submit.boundingBox();
-      assert.ok(button);
-      await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
-      await page.keyboard.press("Enter");
-      assert.deepEqual(unexpectedRequests, []);
-      assert.equal(page.url(), url.href);
-      assert.equal(await contact.isVisible(), false);
+    await form.waitFor({ state: "hidden" });
+    if (mode !== "delayed") await page.waitForLoadState("load");
+    await page.goto(`${url.href}#private-route`, { waitUntil: "commit" });
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "private-route");
+    await page.keyboard.press("Tab");
+    assert.ok(await contact.evaluate((link) => link === document.activeElement &&
+      Boolean(link.closest("#private-route"))), "The intake anchor must lead to the email link by keyboard");
+    const mail = new URL(await contact.getAttribute("href"));
+    assert.equal(mail.protocol, "mailto:");
+    assert.match(mail.pathname, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+    const interest = intent === "traveler" ? { shanxi: "Shanxi", beijing: "Beijing (in development)" }[chapter] : undefined;
+    const subject = interest ? `Localhost inquiry: ${interest}` : {
+      traveler: "Localhost inquiry", host: "Localhost host inquiry", partner: "Localhost partnership inquiry"
+    }[intent];
+    assert.deepEqual([...mail.searchParams], [["subject", subject]], "Only an allowlisted email subject, never body or source parameters");
+    const emailButton = await contact.boundingBox();
+    assert.ok(emailButton && emailButton.y >= 0 && emailButton.y + emailButton.height <= 844 && emailButton.height >= 44);
+    if (interest) assert.equal(await page.locator(".inquiry-email-fallback").getByText(`Route interest: ${interest}.`, { exact: true }).isVisible(), true);
+    assert.equal(await page.locator(".inquiry-email-fallback").getByText(
+      "Do not include passport, payment, medical, or identity documents.", { exact: true }).isVisible(), true);
+
+    if (mode === "delayed") {
+      const initialHeight = await form.evaluate((element) => element.parentElement.getBoundingClientRect().height);
       releaseScripts();
-      await page.waitForFunction(() => {
-        const intake = document.querySelector("main form");
-        return intake && !intake.inert && !intake.querySelector('button[type="submit"]').disabled;
-      });
-      assert.equal(await page.locator("#inquiry-email").isEditable(), true);
-      console.log("PASS delayed scripts: form starts inert, then enables without navigation");
-    } else {
-      await page.waitForLoadState("load");
-      assert.equal(await form.isVisible(), false, "Do not display an unusable form without scripts");
-      await page.goto(`${url.href}#private-route`);
-      assert.equal(await page.evaluate(() => document.activeElement?.id), "private-route");
+      await page.locator("main form:not([inert])").waitFor({ state: "attached" });
+      assert.equal(await contact.evaluate((link) => link === document.activeElement), true,
+        "Hydration must not remove a focused email link");
+      assert.equal(await form.isVisible(), false, "Do not overlap the focused fallback");
       await page.keyboard.press("Tab");
-      assert.equal(await contact.isVisible(), true);
-      assert.ok(await contact.evaluate((link) => link === document.activeElement &&
-        Boolean(link.closest("#private-route"))), "The intake anchor must lead to the email link by keyboard");
-      const mail = new URL(await contact.getAttribute("href"));
-      assert.equal(mail.protocol, "mailto:");
-      assert.match(mail.pathname, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
-      const interest = intent === "traveler" ? { shanxi: "Shanxi", beijing: "Beijing (in development)" }[chapter] : undefined;
-      const subject = interest ? `Localhost inquiry: ${interest}` : {
-        traveler: "Localhost inquiry", host: "Localhost host inquiry", partner: "Localhost partnership inquiry"
-      }[intent];
-      assert.deepEqual([...mail.searchParams], [["subject", subject]], "Only an allowlisted email subject, never body or source parameters");
-      const emailButton = await contact.boundingBox();
-      assert.ok(emailButton && emailButton.y >= 0 && emailButton.y + emailButton.height <= 844 && emailButton.height >= 44);
-      if (interest) assert.equal(await page.locator(".inquiry-email-fallback").getByText(`Route interest: ${interest}.`, { exact: true }).isVisible(), true);
-      assert.equal(await page.locator(".inquiry-email-fallback").getByText(
-        "Do not include passport, payment, medical, or identity documents.", { exact: true }).isVisible(), true);
-      assert.deepEqual(unexpectedRequests, []);
-      console.log("PASS no JavaScript: inbox link and privacy reminder at the intake anchor, no native submission");
+      await form.waitFor({ state: "visible" });
+      assert.equal(await contact.isVisible(), false);
+      assert.equal(await form.evaluate((element) => element.parentElement.getBoundingClientRect().height), initialHeight,
+        "Restoring the form must preserve the layout height");
+      assert.equal(await page.locator("#inquiry-email").isEditable(), true);
     }
+    assert.deepEqual(unexpectedRequests, []);
+    assert.equal(page.url(), `${url.href}#private-route`);
+    console.log(`PASS ${mode} scripts: inbox link, privacy reminder, keyboard and no native submission`);
   } finally {
     releaseScripts();
     await context.close();
@@ -101,12 +101,13 @@ async function checkBeforeHydration(javaScriptEnabled, chapter = "shanxi", inten
 }
 
 try {
-  await checkBeforeHydration(false);
-  await checkBeforeHydration(false, "beijing");
-  await checkBeforeHydration(false, "unknown\r\nBcc: private@example.test");
-  await checkBeforeHydration(false, "", "host");
-  await checkBeforeHydration(false, "", "partner");
-  await checkBeforeHydration(true);
+  await checkIntakeFallback("disabled");
+  await checkIntakeFallback("disabled", "beijing");
+  await checkIntakeFallback("disabled", "unknown\r\nBcc: private@example.test");
+  await checkIntakeFallback("disabled", "", "host");
+  await checkIntakeFallback("disabled", "", "partner");
+  await checkIntakeFallback("blocked");
+  await checkIntakeFallback("delayed");
   for (const viewport of [
     { width: 320, height: 568 },
     { width: 360, height: 800 },
@@ -162,7 +163,7 @@ try {
         )].map((element) => element.getBoundingClientRect().height)),
         representativeTarget: document.querySelector(".representative-toggle")?.getBoundingClientRect().height,
         formBox: document.querySelector(".localhost-intake-form").getBoundingClientRect().toJSON(),
-        copyBox: document.querySelector(".inquiry-copy").getBoundingClientRect().toJSON()
+        copyBox: document.querySelector(".inquiry-copy:not(.inquiry-email-fallback)").getBoundingClientRect().toJSON()
       }));
       assert.equal(layout.overflow, false, `${path}: horizontal overflow`);
       assert.ok(layout.minimumControl >= 44, "A primary field or action is below 44px");
@@ -191,7 +192,8 @@ try {
       const privacy = page.locator(".privacy-boundary--standalone");
       assert.equal(await privacy.isVisible(), true, "Privacy reminder hidden");
       assert.equal(await page.locator(".privacy-boundary").count(), 1, "Duplicate privacy reminders");
-      const warning = page.getByText("Do not include passport, payment, medical, or identity documents.", { exact: true });
+      const warning = page.getByText("Do not include passport, payment, medical, or identity documents.", { exact: true })
+        .and(page.locator(":visible"));
       assert.equal(await warning.count(), 1, "One sensitive-information warning for the short note");
       assert.equal(await warning.isVisible(), true);
       assert.equal(layout.warningBeforeNote, true, "The warning must be visible before visitors enter their note");
