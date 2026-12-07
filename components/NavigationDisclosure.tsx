@@ -6,12 +6,11 @@ type NavigationDisclosureProps = {
   children: ReactNode;
   className: string;
   panelClassName: string;
-  menuLabel: string;
-  navigationLabel?: string;
+  navigationLabel: string;
 };
 
 export function NavigationDisclosure({
-  children, className, panelClassName, menuLabel, navigationLabel = menuLabel
+  children, className, panelClassName, navigationLabel
 }: NavigationDisclosureProps) {
   const details = useRef<HTMLDetailsElement>(null);
   const summary = useRef<HTMLElement>(null);
@@ -59,7 +58,7 @@ export function NavigationDisclosure({
         if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
       }}
     >
-      <summary ref={summary} aria-controls={panelId} aria-label={menuLabel}>Menu</summary>
+      <summary ref={summary} aria-controls={panelId}>Menu</summary>
       <nav className={panelClassName} id={panelId} aria-label={navigationLabel} data-focus-destination onClick={closeAfterNavigation}>
         {children}
       </nav>

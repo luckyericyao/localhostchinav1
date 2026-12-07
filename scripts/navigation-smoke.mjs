@@ -32,6 +32,24 @@ async function visit(page, path) {
   assert.equal(response.status(), 200, path);
 }
 
+async function checkMenuName(page, selector) {
+  const client = await page.context().newCDPSession(page);
+  try {
+    const { root } = await client.send("DOM.getDocument");
+    const { nodeId } = await client.send("DOM.querySelector", {
+      nodeId: root.nodeId, selector: `${selector} summary`
+    });
+    const { nodes: [control] } = await client.send("Accessibility.getPartialAXTree", {
+      nodeId, fetchRelatives: false
+    });
+    assert.equal(control.ignored, false, selector);
+    assert.equal(await page.locator(`${selector} summary`).innerText(), "Menu");
+    assert.equal(control.name?.value, "Menu", `${selector}: accessible name must match the visible label`);
+  } finally {
+    await client.detach();
+  }
+}
+
 async function checkFirstReview(page, withDraft = false) {
   await visit(page, "/inquiry?route=shaolin");
   const draft = page.locator("#inquiry-short-note");
@@ -78,8 +96,10 @@ try {
       await toggle.press("Enter");
       assert.equal(await opened(), true);
     };
+    await checkMenuName(page, selector);
     assert.equal(await toggle.getAttribute("aria-controls"), await nav.getAttribute("id"));
     await openWithKeyboard();
+    await checkMenuName(page, selector);
     assert.deepEqual(await nav.locator('[aria-current="page"]').allTextContents(), [link]);
     await current.focus();
     await page.keyboard.press("Escape");
@@ -304,6 +324,7 @@ try {
   }
   for (const { path, menu, onward, destination } of cases) {
     await visit(nativePage, path);
+    await checkMenuName(nativePage, menu);
     await nativePage.locator(`${menu} summary`).press("Enter");
     assert.equal(await nativePage.locator(menu).evaluate((element) => element.open), true);
     await nativePage.locator(menu).getByRole("link", { name: onward, exact: true }).press("Enter");
