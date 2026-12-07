@@ -117,6 +117,27 @@ try {
     await page.mouse.click(5, 420);
     assert.equal(await opened(), false);
 
+    const onwardLink = nav.getByRole("link", { name: onward, exact: true });
+    for (const activate of [
+      () => onwardLink.press("ControlOrMeta+Enter"),
+      () => onwardLink.click({ modifiers: ["ControlOrMeta"] })
+    ]) {
+      if (!await opened()) await openWithKeyboard();
+      await onwardLink.focus();
+      const [background] = await Promise.all([ctx.waitForEvent("page"), activate()]);
+      try {
+        await background.waitForURL(new URL(destination, base).href);
+        assert.equal(page.url(), new URL(path, base).href);
+        assert.equal(await opened(), true, "A background tab must not dismiss the original menu");
+        assert.equal(await isFocused(onwardLink), true, "The original menu link must keep focus");
+      } finally {
+        await background.close();
+      }
+    }
+    await toggle.press("Escape");
+    assert.equal(await opened(), false);
+    console.log(`PASS ${path}: opening a link in a background tab preserves the menu and focus`);
+
     await openWithKeyboard();
     await current.press("Enter");
     assert.equal(await opened(), false);
@@ -124,7 +145,7 @@ try {
     assert.equal(new URL(page.url()).pathname, path);
 
     await openWithKeyboard();
-    await nav.getByRole("link", { name: onward, exact: true }).press("Enter");
+    await onwardLink.press("Enter");
     await page.waitForURL(new URL(destination, base).href);
     await page.waitForFunction(() => document.activeElement?.id === "main-content");
     assert.equal(await page.locator("header details[open]").count(), 0);
