@@ -43,7 +43,6 @@ export function SiteHeader({ tone = "solid", discovery = false }: SiteHeaderProp
               <NavigationDisclosure
                 className="mobile-menu"
                 panelClassName="mobile-menu-panel"
-                menuLabel="Toggle navigation"
                 navigationLabel="Mobile navigation"
               >
                 {links}

@@ -167,12 +167,11 @@ for (const path of routes) {
     }
 
     const menuSummary = page.locator(".discovery-menu summary");
-    const menuLabel = await menuSummary.getAttribute("aria-label");
-    if (menuLabel !== "Explore Localhost") {
-      console.error("FAIL /: discovery menu does not expose a state-safe label");
+    if (await menuSummary.innerText() !== "Menu" || await menuSummary.getAttribute("aria-label") !== null) {
+      console.error("FAIL /: discovery menu does not use its visible label");
       failed = true;
     } else {
-      console.log("PASS /: discovery menu has a state-safe label");
+      console.log("PASS /: discovery menu uses its visible label");
     }
     await menuSummary.click();
     const chapterLinks = await page.locator("[data-discovery-chapter]").count();
@@ -242,6 +241,7 @@ for (const path of routes) {
       );
     }
 
+    await page.getByRole("checkbox", { name: "I am arranging this on behalf of a traveler" }).check();
     await page
       .getByRole("button", { name: "Add route details — optional" })
       .click();

@@ -9,7 +9,7 @@ export function DiscoveryMenu() {
     <NavigationDisclosure
       className="discovery-menu"
       panelClassName="discovery-menu-panel"
-      menuLabel="Explore Localhost"
+      navigationLabel="Explore Localhost"
     >
       <div className="discovery-menu-chapters">
         <p className="eyebrow">China / Chapters</p>
