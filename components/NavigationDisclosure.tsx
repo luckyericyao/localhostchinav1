@@ -43,9 +43,11 @@ export function NavigationDisclosure({
   }, []);
 
   function closeAfterNavigation(event: MouseEvent<HTMLElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const menu = details.current;
     const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
     if (!menu || !(link instanceof HTMLAnchorElement)) return;
+    if (link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
     menu.open = false;
     if (event.detail === 0 && link.href === window.location.href) summary.current?.focus();
   }
