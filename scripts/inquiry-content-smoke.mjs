@@ -10,10 +10,29 @@ const browser = await chromium.launch({
   headless: true
 });
 
-async function isolatedPage(viewport, path = "/inquiry") {
+async function isolatedPage(viewport, path = "/inquiry", blockAnalytics = false) {
   const context = await browser.newContext({ viewport });
-  await context.addInitScript(() => { navigator.sendBeacon = () => true; });
+  await context.addInitScript(blocked => {
+    window.__analyticsTransportFailures = [];
+    function deny(transport) {
+      window.__analyticsTransportFailures.push(transport);
+      throw new DOMException("Analytics disabled for this check", "SecurityError");
+    }
+    navigator.sendBeacon = (url) => {
+      if (blocked && url === "/api/analytics") deny("beacon");
+      return true;
+    };
+    if (blocked) {
+      const realFetch = window.fetch.bind(window);
+      window.fetch = (request, options) => {
+        if (request === "/api/analytics") deny("fetch");
+        return realFetch(request, options);
+      };
+    }
+  }, blockAnalytics);
   const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
   const submissions = [];
   await page.route("**/api/analytics", (route) => route.fulfill({ status: 200, body: "{}" }));
   await page.route("**/_vercel/insights/**", (route) => route.fulfill({ status: 200, body: "" }));
@@ -30,7 +49,7 @@ async function isolatedPage(viewport, path = "/inquiry") {
   await page.locator("#inquiry-name").fill("PRIVATE CONTENT TEST");
   await page.locator("#inquiry-email").fill("private-content@example.test");
   await page.locator("#inquiry-short-note").fill("PRIVATE CONTENT INTENT");
-  return { context, page, submissions };
+  return { context, page, pageErrors, submissions };
 }
 
 async function expectFieldError(page, field, value, message) {
@@ -354,7 +373,32 @@ async function routeRoleEntryCase(path, role) {
   }
 }
 
+async function blockedAnalyticsCase() {
+  const { context, page, pageErrors, submissions } = await isolatedPage(
+    { width: 390, height: 844 }, "/inquiry?type=traveler&route=shaolin", true
+  );
+  try {
+    await page.locator('button[type="submit"]').first().click();
+    await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
+    assert.equal(submissions.length, 1);
+    assert.equal(submissions[0].routeContext, "shaolin");
+    assert.equal(submissions[0].shortNote, "PRIVATE CONTENT INTENT");
+    const state = await page.evaluate(() => ({
+      failures: [...new Set(window.__analyticsTransportFailures)],
+      events: window.localhostDataLayer.map(({ event }) => event)
+    }));
+    assert.deepEqual(state.failures, ["beacon", "fetch"]);
+    assert.ok(state.events.includes("inquiry_submit_attempt"));
+    assert.ok(state.events.includes("inquiry_sent"));
+    assert.deepEqual(pageErrors, []);
+    console.log("PASS blocked analytics: both transports throw, inquiry still displays the intercepted receipt");
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await blockedAnalyticsCase();
   await routeRoleEntryCase("/inquiry?type=host&route=shaolin", "host");
   await routeRoleEntryCase("/inquiry?type=partner&route=beijing", "partner");
   await routeRoleEntryCase("/inquiry?type=traveler&route=china-general", "host");
