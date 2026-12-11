@@ -58,6 +58,27 @@ const payload = {
 };
 const accepted = { ok: true, providerMessageId: "test-provider-id" };
 
+test("route context is only used for traveler reviews", async () => {
+  const mails = [];
+  const h = harness(async (mail) => { mails.push(mail); return accepted; });
+  for (const intentType of ["host", "partner"]) {
+    const first = await h.submit({ ...payload, intentType });
+    assert.equal(first.summary.routeContext, undefined);
+    const repeat = await h.submit({ ...payload, intentType, routeContext: "shaolin" });
+    assert.equal(repeat.delivery, "duplicate");
+    assert.equal(repeat.inquiryId, first.inquiryId);
+  }
+  const traveler = await h.submit(payload);
+  assert.equal(traveler.summary.routeContext, "shanxi");
+  assert.equal(mails.length, 3);
+  for (const mail of mails.slice(0, 2)) {
+    assert.doesNotMatch(mail.body, /Route context:/);
+    assert.doesNotMatch(mail.subject, /shanxi|shaolin/);
+  }
+  assert.match(mails[2].body, /Route context: shanxi/);
+  assert.deepEqual(h.events.map((event) => event.routeContext), ["", "", "", "", "shanxi"]);
+});
+
 test("inquiry analytics retain only a known source path, not private URL parameters", async () => {
   let body;
   const h = harness(async (mail) => { body = mail.body; return accepted; });

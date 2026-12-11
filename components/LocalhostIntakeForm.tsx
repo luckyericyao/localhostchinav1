@@ -307,7 +307,7 @@ export function LocalhostIntakeForm({
   embedded = false,
   initialRouteInterest,
   intentType = "traveler",
-  routeContext,
+  routeContext: entryRouteContext,
   showRoleTabs = true,
   sourceLabel,
   sourcePage
@@ -328,7 +328,7 @@ export function LocalhostIntakeForm({
   const [isPending, startTransition] = useTransition();
   const [name, setName] = useState("");
   const [drafts, setDrafts] = useState<Record<LocalhostIntentType, RoleDraft>>(() => ({
-    traveler: { shortNote: intentType === "traveler" ? defaultMessage : "", details: initialDetails(initialRouteInterest ?? routeContext) },
+    traveler: { shortNote: intentType === "traveler" ? defaultMessage : "", details: initialDetails(initialRouteInterest ?? entryRouteContext) },
     host: { shortNote: intentType === "host" ? defaultMessage : "", details: {} },
     partner: { shortNote: intentType === "partner" ? defaultMessage : "", details: {} }
   }));
@@ -346,6 +346,7 @@ export function LocalhostIntakeForm({
   const representativePathTracked = useRef(false);
 
   const { shortNote, details } = drafts[activeIntent];
+  const routeContext = activeIntent === "traveler" ? entryRouteContext : undefined;
   const noteOverLimit = shortNote.trim().length > inquiryTextLimits.shortNote;
   const optionalDetails = { ...details, ...replyDetails };
   const fields = useMemo(() => detailsForIntent(activeIntent), [activeIntent]);

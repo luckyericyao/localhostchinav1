@@ -315,14 +315,15 @@ export async function submitLocalhostInquiry(
   const requestKey = getRequestKey(requestHeaders);
   const startedAt = Date.now();
   const sessionId = normalizeMetricSessionId(payload.sessionId);
+  const routeContext = payload.intentType === "traveler" && isRouteContext(payload.routeContext)
+    ? payload.routeContext
+    : undefined;
 
   if (cleanText(payload.honeypot)) {
     logInquiryEvent("honeypot_rejected", {
       sessionId,
       intentType: isIntentType(payload.intentType) ? payload.intentType : undefined,
-      routeContext: isRouteContext(payload.routeContext)
-        ? payload.routeContext
-        : undefined,
+      routeContext,
       sourcePage: cleanText(payload.sourcePage, 120)
     });
     return { ok: false, message: declinedMessage };
@@ -336,9 +337,7 @@ export async function submitLocalhostInquiry(
     logInquiryEvent("timing_rejected", {
       sessionId,
       intentType: isIntentType(payload.intentType) ? payload.intentType : undefined,
-      routeContext: isRouteContext(payload.routeContext)
-        ? payload.routeContext
-        : undefined,
+      routeContext,
       sourcePage: cleanText(payload.sourcePage, 120)
     });
     return {
@@ -360,9 +359,6 @@ export async function submitLocalhostInquiry(
   }
   const { email, name, shortNote, optionalDetails } = fields.value;
 
-  const routeContext = isRouteContext(payload.routeContext)
-    ? payload.routeContext
-    : undefined;
   const sourcePage = normalizeMetricPath(payload.sourcePage);
   const sourceLabel = normalizeMetricSource(payload.sourceLabel);
   // A fingerprint and a retried email must use the same field ordering.

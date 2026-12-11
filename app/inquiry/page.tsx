@@ -98,12 +98,11 @@ function parseRoute(value?: string): LocalhostRouteContext | undefined {
 export default async function InquiryPage({ searchParams }: InquiryPageProps) {
   const params = (await searchParams) || {};
   const intentType = parseIntent(firstValue(params.type)) || "traveler";
-  const requestedRoute = parseRoute(firstValue(params.route));
+  const requestedRoute = intentType === "traveler" ? parseRoute(firstValue(params.route)) : undefined;
   const futureInterest = requestedRoute === "beijing" || requestedRoute === "chengdu" ? requestedRoute : undefined;
   const routeContext = futureInterest ? undefined : requestedRoute;
   const routeLocked = Boolean(routeContext && routeContext !== "china-general");
-  const routeInquiry = intentType === "traveler" && routeLocked;
-  const requestedChapter = intentType === "traveler" && requestedRoute && requestedRoute !== "china-general"
+  const requestedChapter = requestedRoute && requestedRoute !== "china-general"
     ? requestedRoute.charAt(0).toUpperCase() + requestedRoute.slice(1)
     : null;
   const sourcePage = normalizeMetricPath(firstValue(params.sourcePage)) || "/inquiry";
@@ -123,11 +122,11 @@ export default async function InquiryPage({ searchParams }: InquiryPageProps) {
         <section className="page-hero support-hero page-hero--inquiry">
           <div>
             <p className="eyebrow">Private Inquiry</p>
-            <h1>{routeInquiry ? "Your private China route." : "Begin a private conversation."}</h1>
+            <h1>{routeLocked ? "Your private China route." : "Begin a private conversation."}</h1>
           </div>
           <div className="page-hero-copy">
             <p>
-              {routeInquiry
+              {routeLocked
                 ? "Write directly or through someone you trust."
                 : "For travelers, local hosts, and prospective partners."}
             </p>
@@ -163,7 +162,7 @@ export default async function InquiryPage({ searchParams }: InquiryPageProps) {
                 <p className="eyebrow">Step 1: Start</p>
                 <h2>Begin with your name, email, and one sentence.</h2>
                 <p>
-                  {routeInquiry
+                  {routeLocked
                     ? "Submit the short version first. A named Localhost reviewer reads it before any host is approached, then checks fit, timing, route direction, and local feasibility."
                     : "Start with a short note. A named Localhost reviewer reads it and considers the fit before suggesting a next step."}
                 </p>
@@ -182,13 +181,13 @@ export default async function InquiryPage({ searchParams }: InquiryPageProps) {
                 </p>
               ) : null}
               <p className="fine-copy">
-                {!routeInquiry ? "For travelers: " : null}
+                {!routeLocked ? "For travelers: " : null}
                 Pricing depends on route depth, host involvement, logistics,
                 city coverage, and support level. Localhost does not quote
                 before the route scope is understood.
               </p>
               <div className="review-deliverable-block">
-                <p className="eyebrow">{routeInquiry ? "What the first review gives you" : "First review for travelers"}</p>
+                <p className="eyebrow">{routeLocked ? "What the first review gives you" : "First review for travelers"}</p>
                 <ul className="clean-list">
                   {firstReviewDeliverables.map((item) => (
                     <li key={item}>{item}</li>
@@ -234,7 +233,7 @@ export default async function InquiryPage({ searchParams }: InquiryPageProps) {
         <section className="section section--dark">
           <div className="section-heading">
             <p className="eyebrow">After You Submit</p>
-            <h2>{routeInquiry ? "What happens after you submit?" : "What follows a route inquiry?"}</h2>
+            <h2>{routeLocked ? "What happens after you submit?" : "What follows a route inquiry?"}</h2>
           </div>
           <ol className="rhythm-list rhythm-list--dark">
             {afterSubmit.map((item) => (
