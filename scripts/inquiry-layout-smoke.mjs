@@ -74,6 +74,7 @@ async function checkIntakeFallback(mode, chapter = "shanxi", intent = "traveler"
     const emailButton = await contact.boundingBox();
     assert.ok(emailButton && emailButton.y >= 0 && emailButton.y + emailButton.height <= 844 && emailButton.height >= 44);
     if (interest) assert.equal(await page.locator(".inquiry-email-fallback").getByText(`Route interest: ${interest}.`, { exact: true }).isVisible(), true);
+    else assert.equal(await page.locator(".inquiry-email-fallback").getByText(/^Route interest:/).count(), 0);
     assert.equal(await page.locator(".inquiry-email-fallback").getByText(
       "Do not include passport, payment, medical, or identity documents.", { exact: true }).isVisible(), true);
 
@@ -104,8 +105,8 @@ try {
   await checkIntakeFallback("disabled");
   await checkIntakeFallback("disabled", "beijing");
   await checkIntakeFallback("disabled", "unknown\r\nBcc: private@example.test");
-  await checkIntakeFallback("disabled", "", "host");
-  await checkIntakeFallback("disabled", "", "partner");
+  await checkIntakeFallback("disabled", "shaolin", "host");
+  await checkIntakeFallback("disabled", "beijing", "partner");
   await checkIntakeFallback("blocked");
   await checkIntakeFallback("delayed");
   for (const viewport of [

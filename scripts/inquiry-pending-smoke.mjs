@@ -203,7 +203,8 @@ async function pendingCase(viewport, intentType, outcome, routeContext, flexible
         assert.equal(await emailContact.isVisible(), true);
         const href = await emailContact.getAttribute("href");
         assert.match(href, /^mailto:[^?&#]+@[^?&#]+$/, "The link must carry no fields or email body");
-        assert.equal(href, await page.locator('.inquiry-copy a[href^="mailto:"]').getAttribute("href"));
+        const publicContact = page.locator('.inquiry-copy:not(.inquiry-email-fallback) a[href^="mailto:"]');
+        assert.equal(href, await publicContact.getAttribute("href"));
         assert.ok((await emailContact.boundingBox()).height >= 44);
         await page.keyboard.press("Tab");
         assert.equal(await emailContact.evaluate((element) => document.activeElement === element), true);

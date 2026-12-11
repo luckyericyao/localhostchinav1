@@ -10,7 +10,7 @@ const browser = await chromium.launch({
   headless: true
 });
 
-async function isolatedPage(viewport) {
+async function isolatedPage(viewport, path = "/inquiry") {
   const context = await browser.newContext({ viewport });
   await context.addInitScript(() => { navigator.sendBeacon = () => true; });
   const page = await context.newPage();
@@ -25,7 +25,7 @@ async function isolatedPage(viewport) {
       body: `0:${JSON.stringify({ a: { ok: true, delivery: "email", inquiryId: "LH-TEST-CONTENT", message: "Synthetic inquiry received." }, f: "" })}\n`
     });
   });
-  const response = await page.goto(`${baseUrl}/inquiry`, { waitUntil: "load" });
+  const response = await page.goto(`${baseUrl}${path}`, { waitUntil: "load" });
   assert.equal(response.status(), 200);
   await page.locator("#inquiry-name").fill("PRIVATE CONTENT TEST");
   await page.locator("#inquiry-email").fill("private-content@example.test");
@@ -325,7 +325,39 @@ async function foldedBrowserDetailCase(viewport) {
   }
 }
 
+async function routeRoleEntryCase(path, role) {
+  const { context, page, submissions } = await isolatedPage({ width: 390, height: 844 }, path);
+  try {
+    const form = page.locator("form[data-inquiry-form]");
+    const roles = form.locator(".role-tabs");
+    const expectedRole = role.charAt(0).toUpperCase() + role.slice(1);
+    const roleButton = roles.getByRole("button", { name: expectedRole, exact: true });
+    if (path.includes("type=traveler")) {
+      assert.equal(await form.getAttribute("data-track-route"), "china-general");
+      await roleButton.click();
+      await page.locator("#inquiry-short-note").fill("PRIVATE NON-TRAVELER INTENT");
+    }
+    assert.equal(await roleButton.getAttribute("aria-pressed"), "true");
+    assert.equal(await form.getAttribute("data-track-route"), null);
+    assert.equal(await form.locator(".context-card").count(), 0);
+    await form.locator('button[type="submit"]').first().click();
+    await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
+    assert.equal(submissions.length, 1);
+    assert.equal(submissions[0].intentType, role);
+    assert.equal(submissions[0].routeContext, "$undefined");
+    assert.equal(submissions[0].optionalDetails.routeInterest, undefined);
+    await roles.getByRole("button", { name: "Traveler", exact: true }).click();
+    assert.equal(await form.getAttribute("data-track-route"), path.includes("type=traveler") ? "china-general" : null);
+    console.log(`PASS ${path}: role selection and payload do not inherit a traveler route`);
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  await routeRoleEntryCase("/inquiry?type=host&route=shaolin", "host");
+  await routeRoleEntryCase("/inquiry?type=partner&route=beijing", "partner");
+  await routeRoleEntryCase("/inquiry?type=traveler&route=china-general", "host");
   for (const viewport of [{ width: 375, height: 812 }, { width: 390, height: 844 }, { width: 1280, height: 720 }]) {
     await boundaryCase(viewport);
     await foldedBrowserDetailCase(viewport);
