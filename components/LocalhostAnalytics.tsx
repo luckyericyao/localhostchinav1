@@ -98,24 +98,24 @@ function sendLocalhostMetric(
   window.localhostDataLayer ||= [];
   window.localhostDataLayer.push(layerPayload);
 
-  if (
-    navigator.sendBeacon &&
-    navigator.sendBeacon(
-      "/api/analytics",
-      new Blob([body], { type: "application/json" })
-    )
-  ) {
-    return;
+  try {
+    if (navigator.sendBeacon?.(
+      "/api/analytics", new Blob([body], { type: "application/json" })
+    )) return;
+  } catch {
+    // If the browser rejects a beacon, try the same-origin fetch instead.
   }
 
-  void fetch("/api/analytics", {
-    body,
-    headers: { "Content-Type": "application/json" },
-    keepalive: true,
-    method: "POST"
-  }).catch(() => {
-    // Analytics must never interrupt the page.
-  });
+  try {
+    void fetch("/api/analytics", {
+      body,
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      method: "POST"
+    }).catch(() => {});
+  } catch {
+    // A synchronous transport failure must not interrupt the inquiry either.
+  }
 }
 
 export function trackLocalhostEvent(event: AnalyticsEvent, element?: HTMLElement) {
