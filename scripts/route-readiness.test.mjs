@@ -30,6 +30,21 @@ test("each current route has three real-place photographs, attribution, and one 
   }
 });
 
+test("example days have distinct headings, four ordered stops and realistic planning limits", () => {
+  const routes = exports.chinaRoutePages;
+  const titles = new Set();
+  for (const [slug, route] of Object.entries(routes)) {
+    assert.ok(route.sampleDayTitle.trim() && !titles.has(route.sampleDayTitle), slug);
+    titles.add(route.sampleDayTitle);
+    assert.deepEqual(Array.from(route.sampleDay, (part) => part.title), ["Morning", "Noon", "Afternoon", "Evening"], slug);
+    assert.ok(route.sampleDay.every((part) => part.copy.trim()), slug);
+  }
+  assert.match(routes.shanxi.sampleDayNote, /Jinci.*separate day.*Taiyuan/i);
+  assert.match(routes.shaolin.sampleDayNote, /training.*separate permission/i);
+  assert.match(routes.huizhou.sampleDayNote, /Huangshan.*separate day.*weather/i);
+  assert.match(routes.shanghai.sampleDayNote, /late.*next day/i);
+});
+
 test("the same three service levels have explicit presence, preparation, and support boundaries", () => {
   assert.equal(serviceLevels.length, 3);
   for (const level of serviceLevels) {

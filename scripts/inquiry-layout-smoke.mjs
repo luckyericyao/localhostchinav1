@@ -145,6 +145,8 @@ try {
       await page.locator("#inquiry-name").waitFor();
       await page.evaluate(() => document.fonts.ready);
       const layout = await page.evaluate(() => ({
+        rolesBottom: document.querySelector(".role-tabs")?.getBoundingClientRect().bottom,
+        nameTop: document.querySelector("#inquiry-name").getBoundingClientRect().top,
         submitBottom: document.querySelector("button[type=submit]")
           .getBoundingClientRect().bottom + window.scrollY,
         noteBottom: document.querySelector("#inquiry-short-note")
@@ -190,6 +192,23 @@ try {
       }
       assert.equal(await page.locator(".role-tabs").count(), activeRoute ? 0 : 1,
         "A preselected route should not display an unusable role switcher");
+      if (!activeRoute) {
+        assert.ok(layout.rolesBottom <= layout.nameTop && layout.rolesBottom <= viewport.height,
+          `${path} at ${viewport.width}px: choose a role before entering contact details`);
+        await page.locator("#private-route").focus();
+        for (const button of await page.locator(".role-tab").all()) {
+          await page.keyboard.press("Tab");
+          assert.ok(await button.evaluate((element) => element === document.activeElement),
+            "Keyboard order must match the visible role choices");
+        }
+        await page.keyboard.press("Tab");
+        assert.ok(await page.locator("#inquiry-name").evaluate((element) => element === document.activeElement),
+          "Contact details follow role selection");
+      }
+      if (viewport.width === 390 && !futureRoute) {
+        assert.ok(layout.submitBottom <= viewport.height,
+          `${path}: the short submit action ends at ${layout.submitBottom}px, below the first screen`);
+      }
       const privacy = page.locator(".privacy-boundary--standalone");
       assert.equal(await privacy.isVisible(), true, "Privacy reminder hidden");
       assert.equal(await page.locator(".privacy-boundary").count(), 1, "Duplicate privacy reminders");

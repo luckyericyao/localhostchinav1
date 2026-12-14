@@ -743,10 +743,6 @@ a.text-link {
   max-width: 1180px;
 }
 
-.route-read-section .support-card-grid {
-  grid-column: 1 / -1;
-}
-
 .final-section {
   background: var(--ink);
   color: var(--warm-white);
@@ -930,146 +926,101 @@ a.text-link {
   max-width: 1180px;
 }
 
-.journey-comparison-reveal {
-  min-height: 100%;
-}
-
-.journey-comparison-reveal > * {
-  height: 100%;
-}
-
 .journey-comparison-card {
-  background: rgba(251, 248, 241, 0.76);
-  border: 1px solid var(--border);
-  border-radius: 8px;
   color: var(--charcoal);
-  display: grid;
-  grid-template-rows: 100px 1fr;
-  overflow: hidden;
-  transition:
-    border-color 160ms ease,
-    transform 160ms ease,
-    box-shadow 160ms ease;
-}
-
-.journey-comparison-card:hover {
-  border-color: rgba(159, 58, 46, 0.42);
-  box-shadow: 0 8px 24px rgba(43, 37, 28, 0.08);
-  transform: translateY(-2px);
+  display: block;
+  min-width: 0;
 }
 
 .journey-comparison-media {
+  aspect-ratio: 3 / 2;
   display: block;
-  min-height: 100px;
   overflow: hidden;
   position: relative;
 }
 
-.journey-comparison-media::after {
-  background: linear-gradient(180deg, rgba(20, 17, 12, 0.02), rgba(20, 17, 12, 0.3));
-  content: "";
-  inset: 0;
-  pointer-events: none;
-  position: absolute;
-}
-
 .journey-comparison-media img {
-  filter: saturate(0.82) contrast(0.94);
+  filter: saturate(0.88);
   object-fit: cover;
-  transition:
-    filter 500ms ease,
-    transform 500ms ease;
 }
 
-.journey-comparison-card:hover .journey-comparison-media img {
-  filter: saturate(0.92) contrast(1);
-  transform: scale(1.03);
-}
-
-.journey-comparison-copy {
+.journey-comparison-copy h2 {
+  align-items: center;
   display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: 12px;
+  flex-wrap: wrap;
+  font: 400 2rem/1.1 Georgia, "Times New Roman", serif;
+  gap: 10px;
+  margin: 18px 0 14px;
 }
 
 .journey-comparison-kicker {
   color: var(--wine);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font: 700 0.68rem/1.4 Arial, sans-serif;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.journey-comparison-copy h2 {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.7rem;
-  font-weight: 400;
-  line-height: 1.1;
-  margin: 8px 0 8px;
+.journey-comparison-arrow {
+  color: var(--wine);
+  font-size: 1.45rem;
+  margin-left: auto;
 }
 
-.journey-comparison-copy > strong {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.05rem;
-  font-weight: 400;
-  line-height: 1.3;
-}
-
-.journey-comparison-copy > p {
-  color: var(--warm-gray);
-  font-size: 0.92rem;
-  line-height: 1.5;
-  margin: 10px 0 12px;
+.journey-comparison-card:is(:hover, :focus-visible) h2 {
+  color: var(--wine);
 }
 
 .journey-comparison-meta {
-  border-bottom: 1px solid var(--border);
-  border-top: 1px solid var(--border);
-  display: grid;
-  gap: 4px;
-  grid-template-columns: minmax(0, 1fr);
-  margin: auto 0 8px;
-  padding: 6px 0;
+  margin: 0;
 }
 
 .journey-comparison-meta div {
-  display: grid;
-  gap: 2px;
-}
-
-.journey-comparison-meta div + div {
   border-top: 1px solid var(--border);
-  padding-top: 4px;
-}
-
-.journey-comparison-meta .journey-comparison-meta-wide {
-  border-left: 0;
-  border-top: 1px solid var(--border);
-  grid-column: 1 / -1;
-  padding-left: 0;
-  padding-top: 4px;
+  padding: 9px 0;
 }
 
 .journey-comparison-meta dt {
-  color: var(--wine);
-  font-size: 0.68rem;
-  font-weight: 700;
+  color: var(--warm-gray);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .journey-comparison-meta dd {
-  color: var(--charcoal);
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   line-height: 1.4;
-  margin: 0;
+  margin: 4px 0 0;
 }
 
-.journey-comparison-copy .arrangement-cue {
-  color: var(--wine);
+.journey-photo-credits {
+  color: var(--warm-gray);
   font-size: 0.82rem;
-  font-weight: 700;
-  padding-top: 10px;
+  margin: 16px auto 0;
+  max-width: 1180px;
+}
+
+.journey-photo-credits summary {
+  cursor: pointer;
+  line-height: 1.5;
+  min-height: 44px;
+  padding-block: 12px;
+  width: fit-content;
+}
+
+.journey-photo-credits ul {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+}
+
+.journey-photo-credits strong {
+  color: var(--charcoal);
+  display: block;
+  margin-bottom: 4px;
 }
 
 .atlas-grid {
@@ -1290,53 +1241,26 @@ a.text-link {
 }
 
 .journeys-decision-section {
-  padding-bottom: 48px;
-  padding-top: 20px;
+  padding-block: 32px;
 }
 
 .journeys-decision-header {
   align-items: end;
-  display: grid;
-  gap: 56px;
-  grid-template-columns: minmax(0, 0.9fr) minmax(320px, 1.1fr);
-  margin: 0 auto 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 auto 28px;
   max-width: 1180px;
 }
 
 .journeys-decision-header h1 {
-  font-size: 3rem;
-  line-height: 0.98;
-  margin-bottom: 0;
-  max-width: 560px;
-}
-
-.journeys-decision-copy {
-  max-width: 610px;
-}
-
-.journeys-decision-copy p {
-  color: var(--warm-gray);
-  font-size: 1.05rem;
-  line-height: 1.55;
-  margin-bottom: 14px;
+  font-size: clamp(2.2rem, 4vw, 3.6rem);
+  line-height: 1.08;
+  margin: 0;
 }
 
 .journeys-decision-copy .text-link {
-  margin-top: 0;
-}
-
-.journeys-future-section {
-  padding-bottom: 76px;
-  padding-top: 76px;
-}
-
-.journeys-future-section .section-heading h2 {
-  font-size: 2.7rem;
-}
-
-.journeys-future-section .journey-status-card {
-  min-height: 190px;
-  opacity: 0.78;
+  margin: 0;
 }
 
 .journeys-final-section::before {
@@ -1948,8 +1872,20 @@ a.text-link {
   gap: 14px;
 }
 
-.inquiry-intake-section .privacy-boundary {
-  margin-top: 8px;
+.inquiry-intake-section .privacy-boundary,
+.inquiry-intake-section .representative-intake {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.inquiry-intake-section .localhost-intake-actions {
+  padding-top: 10px;
+}
+
+.site-header .nav-cta[href="#private-route"] {
+  align-items: center;
+  display: inline-flex;
 }
 
 .page-hero-copy .support-subhead {
@@ -2566,6 +2502,7 @@ a.text-link {
 
 .inquiry-shell--wide {
   align-items: start;
+  padding-block: 32px;
   grid-template-areas: "context form";
   grid-template-columns: minmax(240px, 0.62fr) minmax(420px, 1.38fr);
   max-width: 1320px;
@@ -3563,17 +3500,13 @@ a:focus-visible,
 }
 
 .journeys-index .journeys-future-section {
-  padding: 40px 48px;
-}
-
-.journeys-index .journeys-future-section .section-heading {
-  margin: 0 auto 20px;
-  max-width: 1180px;
+  padding-block: 32px;
 }
 
 .journeys-index .journeys-future-section h2 {
-  font-size: 1.9rem;
-  line-height: 1.15;
+  font-size: 1.5rem;
+  margin: 0 auto 8px;
+  max-width: 1180px;
 }
 
 .journeys-future-list {
@@ -4155,10 +4088,26 @@ a:focus-visible,
   filter: saturate(0.9);
 }
 
-.discovery-route .chapter-rhythm {
-  display: block;
+.discovery-route .route-read-section {
+  display: grid;
+  gap: clamp(40px, 5vw, 76px);
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
+  margin-inline: auto;
   max-width: 1180px;
-  width: 100%;
+  padding-block: clamp(72px, 7vw, 104px);
+}
+
+.route-read-section h2 {
+  font-size: clamp(2.2rem, 4vw, 3.4rem);
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.sample-day-note {
+  color: var(--warm-gray);
+  line-height: 1.55;
+  margin: 18px 0 0;
+  max-width: 42ch;
 }
 
 .discovery-route .chapter-rhythm .support-detail-card {
@@ -4167,18 +4116,21 @@ a:focus-visible,
   border-top: 1px solid var(--border);
   border-radius: 0;
   display: grid;
-  gap: 24px;
-  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 20px;
+  grid-template-columns: 104px minmax(0, 1fr);
   min-height: 0;
-  padding: 24px 0;
+  padding: 20px 0;
 }
 
 .discovery-route .chapter-rhythm h3 {
   font-size: 1.35rem;
+  line-height: 1.2;
   margin: 0;
 }
 
 .discovery-route .chapter-rhythm p {
+  color: var(--ink);
+  line-height: 1.5;
   margin: 0;
 }
 
@@ -4188,6 +4140,15 @@ a:focus-visible,
 }
 
 @media (max-width: 899px) {
+  .discovery-route .route-read-section {
+    gap: 30px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sample-day-note {
+    max-width: 60ch;
+  }
+
   .site-header.site-header--discovery {
     padding: 20px 28px;
   }
@@ -4432,9 +4393,23 @@ a:focus-visible,
     font-size: 2.2rem;
   }
 
+  .discovery-route .route-read-section {
+    gap: 22px;
+    padding-block: 44px;
+  }
+
+  .route-read-section .eyebrow {
+    margin-bottom: 10px;
+  }
+
+  .sample-day-note {
+    margin-top: 12px;
+  }
+
   .discovery-route .chapter-rhythm .support-detail-card {
-    gap: 16px;
-    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 0;
   }
 
   .discovery-route .chapter-rhythm h3 {
@@ -4630,12 +4605,22 @@ a:focus-visible,
   }
 }
 
-@media (max-width: 1020px) {
-  .journeys-decision-header {
-    gap: 28px;
-    grid-template-columns: 1fr;
+@media (min-width: 721px) and (max-width: 1020px) {
+  .journey-comparison-media {
+    aspect-ratio: 2 / 1;
+    max-height: 178px;
   }
 
+  .journey-comparison-meta div {
+    padding-block: 5px;
+  }
+
+  .journey-comparison-copy h2 {
+    margin-block: 12px;
+  }
+}
+
+@media (max-width: 1020px) {
   .journey-comparison-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -4897,39 +4882,18 @@ a:focus-visible,
   }
 
   .journeys-decision-section {
-    padding-bottom: 44px;
-    padding-top: 22px;
-  }
-
-  .journeys-future-section {
-    padding-bottom: 64px;
-    padding-top: 64px;
-  }
-
-  .journeys-future-section .section-heading h2 {
-    font-size: 2.35rem;
+    padding-block: 24px;
   }
 
   .journeys-decision-header {
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-
-  .journeys-decision-header .eyebrow {
-    margin-bottom: 8px;
+    margin-bottom: 20px;
   }
 
   .journeys-decision-header h1 {
-    font-size: 1.9rem;
-    line-height: 1.08;
+    font-size: clamp(1.6rem, 8vw, 2.2rem);
   }
 
-  .journeys-decision-copy p {
-    font-size: 0.9rem;
-    margin: 0;
-  }
-
-  .journeys-decision-copy .text-link {
+  .journeys-decision-copy {
     display: none;
   }
 
@@ -4939,102 +4903,64 @@ a:focus-visible,
   }
 
   .journey-comparison-card {
-    align-items: start;
-    background: none;
-    border: 0;
-    border-radius: 0;
+    align-items: center;
     border-top: 1px solid var(--border);
+    display: grid;
     gap: 14px;
-    grid-template-columns: 68px minmax(0, 1fr);
-    grid-template-rows: auto;
-    padding: 9px 0;
-  }
-
-  .journey-comparison-card:hover {
-    box-shadow: none;
-    transform: none;
+    grid-template-columns: 76px minmax(0, 1fr);
+    padding-block: 14px;
   }
 
   .journey-comparison-media {
     aspect-ratio: 4 / 5;
-    min-height: 0;
-  }
-
-  .journey-comparison-copy {
-    align-items: baseline;
-    display: grid;
-    gap: 4px 10px;
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: 0;
-  }
-
-  .journey-comparison-kicker,
-  .journey-comparison-copy > strong {
-    display: none;
-  }
-
-  .journey-comparison-card[data-track-route="Shanxi"] .journey-comparison-kicker {
-    display: block;
-    grid-column: 1 / -1;
-    font-size: 0.72rem;
-    letter-spacing: 0;
   }
 
   .journey-comparison-copy h2 {
-    font-size: 1.4rem;
-    margin: 0;
-  }
-
-  .journey-comparison-copy .arrangement-cue {
-    font-size: 0.75rem;
-    grid-column: 2;
-    grid-row: 2;
-    padding: 0;
-  }
-
-  .journey-comparison-card:not([data-track-route="Shanxi"]) .arrangement-cue {
-    grid-row: 1;
+    font-size: 1.5rem;
+    margin: 0 0 6px;
   }
 
   .journey-comparison-meta {
-    border: 0;
-    font-size: 0.8125rem;
+    display: grid;
     gap: 3px;
-    grid-column: 1 / -1;
-    grid-template-columns: 1fr;
-    line-height: 1.36;
-    margin: 0;
-    padding: 0;
   }
 
-  .journey-comparison-meta div,
-  .journey-comparison-meta div + div,
-  .journey-comparison-meta .journey-comparison-meta-wide {
+  .journey-comparison-meta div {
     border: 0;
-    display: block;
+    font-size: 0.875rem;
+    line-height: 1.4;
     padding: 0;
   }
 
   .journey-comparison-meta dt,
   .journey-comparison-meta dd {
     display: inline;
-    font-size: 0.8125rem;
-    line-height: 1.35;
-  }
-
-  .journey-comparison-meta dt {
-    color: var(--warm-gray);
-    font-weight: 600;
-    margin-right: 0.4em;
+    font-size: inherit;
+    letter-spacing: 0;
+    margin: 0;
     text-transform: none;
   }
 
-  .journey-comparison-meta div:not(.journey-comparison-meta-wide) dt {
+  .journey-comparison-meta dt {
+    border-right: 1px solid var(--border);
+    margin-right: 0.5em;
+    padding-right: 0.5em;
+  }
+
+  .journey-comparison-meta div:not(:last-child) dt {
     clip-path: inset(50%);
     height: 1px;
     overflow: hidden;
     position: absolute;
     width: 1px;
+  }
+
+  .journey-comparison-meta div:first-child {
+    font-weight: 500;
+  }
+
+  .journey-photo-credits {
+    margin-top: 4px;
   }
 
   .localhost-intake-form .role-tabs > div {
@@ -5052,40 +4978,6 @@ a:focus-visible,
   .localhost-intake-form .privacy-boundary--standalone {
     display: block;
     margin-top: -2px;
-  }
-
-  .localhost-intake-form:not(.localhost-intake-form--compact) > label,
-  .localhost-intake-form:not(.localhost-intake-form--compact) > .intake-identity-grid {
-    order: 1;
-  }
-
-  .localhost-intake-form:not(.localhost-intake-form--compact) > .privacy-boundary--standalone {
-    order: 2;
-  }
-
-  .localhost-intake-form:not(.localhost-intake-form--compact) > .role-tabs {
-    order: 3;
-  }
-
-  .localhost-intake-form:not(.localhost-intake-form--compact) > .representative-intake {
-    order: 4;
-  }
-
-  .localhost-intake-form:not(.localhost-intake-form--compact) > .localhost-intake-actions {
-    order: 5;
-    padding-top: 10px;
-  }
-
-  .localhost-intake-form:not(.localhost-intake-form--compact) > .optional-toggle {
-    order: 6;
-  }
-
-  .localhost-intake-form:not(.localhost-intake-form--compact) > .optional-details {
-    order: 7;
-  }
-
-  .localhost-intake-form:not(.localhost-intake-form--compact) > .form-status {
-    order: 8;
   }
 
   .inquiry-shell--wide .inquiry-copy-intro {
@@ -5155,6 +5047,39 @@ a:focus-visible,
   }
 }
 
+@media (max-width: 389px), (max-width: 720px) and (max-height: 700px) {
+  .journey-comparison-card {
+    gap: 12px;
+    grid-template-columns: 68px minmax(0, 1fr);
+    padding-block: 10px;
+  }
+}
+
+@media (max-width: 374px) {
+  .journeys-decision-section {
+    padding: 16px;
+  }
+
+  .journeys-decision-header {
+    margin-bottom: 12px;
+  }
+
+  .journey-comparison-card {
+    gap: 10px;
+    grid-template-columns: 56px minmax(0, 1fr);
+    padding-block: 8px;
+  }
+
+  .journey-comparison-copy h2 {
+    font-size: 1.375rem;
+    margin-bottom: 4px;
+  }
+
+  .journey-comparison-meta div {
+    font-size: 0.8125rem;
+  }
+}
+
 @media (max-width: 520px) {
   .page-hero--inquiry {
     gap: 8px;
@@ -5172,6 +5097,7 @@ a:focus-visible,
   .page-hero--inquiry .page-hero-copy p:last-child {
     font-size: 1rem;
     line-height: 1.45;
+    text-wrap: balance;
   }
 
   .inquiry-intake-section {
@@ -5199,6 +5125,22 @@ a:focus-visible,
   .site-header {
     gap: 14px;
     grid-template-columns: 1fr;
+  }
+
+  .site-header:has(.nav-cta[href="#private-route"]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: space-between;
+    padding-block: 12px;
+  }
+
+  .inquiry-intake-section .role-tab {
+    padding-inline: 4px;
+  }
+
+  .inquiry-intake-section .localhost-intake-form:not(.localhost-intake-form--compact) {
+    gap: 12px;
   }
 
   .site-header .nav-cta {

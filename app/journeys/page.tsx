@@ -1,21 +1,17 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { PhotographCredit } from "@/components/PhotographCredit";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import {
-  chinaJourneys,
-  chinaRoutePages,
-  futureChinaJourneys
-} from "@/lib/content";
-import { resolveImageSource } from "@/lib/image";
+import { chinaRoutePages, futureChinaJourneys } from "@/lib/content";
 import { discoveryChapters } from "@/lib/discovery";
 import { buildLocalhostPageMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = buildLocalhostPageMetadata({
   title: "China Routes — Localhost Global",
   description:
-    "Compare four active private China routes by cultural focus, pace, entry point, host role, and practical fit.",
+    "Compare four active private China routes by cultural focus, length, arrival point and pace.",
   image: "/images/real-ancient-china-hero.png",
   imageAlt:
     "A quiet ancient Chinese stone path leading through a restrained mountain landscape.",
@@ -24,8 +20,9 @@ export const metadata: Metadata = buildLocalhostPageMetadata({
 });
 
 type RoutePage = (typeof chinaRoutePages)[keyof typeof chinaRoutePages];
+type SnapshotLabel = RoutePage["snapshot"][number]["label"];
 
-function snapshotValue(route: RoutePage, label: string) {
+function snapshotValue(route: RoutePage, label: SnapshotLabel) {
   return route.snapshot.find((item) => item.label === label)?.value || "To be shaped";
 }
 
@@ -33,19 +30,19 @@ const journeysInquiryHref =
   "/inquiry?type=traveler&sourcePage=%2Fjourneys&sourceLabel=China%20Routes%20page";
 
 export default function JourneysPage() {
-  const activeJourneys = discoveryChapters.map(({ slug, place }) => {
-    const journey = chinaJourneys.find((item) => item.place === place)!;
+  const activeJourneys = discoveryChapters.map((chapter) => {
+    const { slug } = chapter;
     const route = chinaRoutePages[slug];
     return {
-      journey,
+      chapter,
       facts: [
-        { id: `${slug}-best-for`, label: "Best for", value: journey.bestFor },
+        { id: `${slug}-best-for`, label: "Highlights", value: snapshotValue(route, "Best For") },
         {
           id: `${slug}-length-entry`,
-          label: "Length / entry",
+          label: "Length and arrival",
           value: `${snapshotValue(route, "Ideal Length")} · ${snapshotValue(route, "Entry")}`
         },
-        { id: `${slug}-pace`, label: "Pace", value: snapshotValue(route, "Pace"), wide: true }
+        { id: `${slug}-pace`, label: "Pace", value: snapshotValue(route, "Pace") }
       ]
     };
   });
@@ -56,80 +53,72 @@ export default function JourneysPage() {
       <main id="main-content" tabIndex={-1} className="journeys-index">
         <section className="section journeys-decision-section">
           <header className="journeys-decision-header">
-            <div>
-              <p className="eyebrow">China Routes</p>
-              <h1>Four routes into China.</h1>
-            </div>
+            <h1>Four routes into China.</h1>
             <div className="journeys-decision-copy">
-              <p>
-                Compare focus, pace, length, and arrival city.
-              </p>
               <Link
                 className="text-link"
                 data-focus-destination
                 href="/china"
               >
-                Explore the regional context
+                Explore the regions
               </Link>
             </div>
           </header>
           <div className="journey-comparison-grid">
-            {activeJourneys.map(({ journey, facts }) => (
-              <div
-                className="journey-comparison-reveal"
-                key={journey.place}
+            {activeJourneys.map(({ chapter, facts }) => (
+              <Link
+                aria-describedby={facts.map(({ id }) => `${id}-term ${id}-value`).join(" ")}
+                aria-label={`View ${chapter.place}`}
+                className="journey-comparison-card"
+                data-focus-destination
+                data-track-event="route_select"
+                data-track-route={chapter.place}
+                data-track-source="journeys_comparison"
+                href={`/china/${chapter.slug}`}
+                key={chapter.slug}
               >
-                <Link
-                  aria-describedby={facts.map(({ id }) => `${id}-term ${id}-value`).join(" ")}
-                  aria-label={`View ${journey.place}`}
-                  className="journey-comparison-card"
-                  data-focus-destination
-                  data-track-event="route_select"
-                  data-track-route={journey.place}
-                  data-track-source="journeys_comparison"
-                  href={journey.href}
-                >
-                  <span className="journey-comparison-media">
-                    <Image
-                      src={resolveImageSource(journey.image)}
-                      alt={journey.alt}
-                      fill
-                      sizes="(max-width: 720px) 68px, (min-width: 1021px) 25vw, 50vw"
-                    />
-                  </span>
-                  <div className="journey-comparison-copy">
-                    <span className="journey-comparison-kicker">
-                      {journey.place === "Shanxi"
-                        ? "Flagship route"
-                        : "Active route"}
-                    </span>
-                    <h2>{journey.place}</h2>
-                    <strong>{journey.line}</strong>
-                    <dl className="journey-comparison-meta">
-                      {facts.map(({ id, label, value, wide }) => (
-                        <div className={wide ? "journey-comparison-meta-wide" : undefined} key={id}>
-                          <dt id={`${id}-term`}>{label}</dt>
-                          <dd id={`${id}-value`}>{value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    <span className="arrangement-cue">{`View ${journey.place}`}</span>
-                  </div>
-                </Link>
-              </div>
+                <span className="journey-comparison-media">
+                  <Image
+                    src={chapter.photograph.src}
+                    alt={chapter.imageAlt}
+                    fill
+                    sizes="(max-width: 374px) 56px, (max-width: 389px) 68px, (max-width: 720px) 76px, (max-width: 1020px) 50vw, (max-width: 1292px) 25vw, 282px"
+                    style={{ objectPosition: "imagePosition" in chapter ? chapter.imagePosition : "center" }}
+                  />
+                </span>
+                <div className="journey-comparison-copy">
+                  <h2>
+                    {chapter.place}
+                    {chapter.slug === "shanxi" && <span className="journey-comparison-kicker">Flagship</span>}
+                    <span aria-hidden="true" className="journey-comparison-arrow">→</span>
+                  </h2>
+                  <dl className="journey-comparison-meta">
+                    {facts.map(({ id, label, value }) => (
+                      <div key={id}>
+                        <dt id={`${id}-term`}>{label}</dt>
+                        <dd id={`${id}-value`}>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </Link>
             ))}
           </div>
+          <details className="journey-photo-credits">
+            <summary>Photography credits</summary>
+            <ul>
+              {discoveryChapters.map(({ slug, imageCaption, photograph }) => (
+                <li key={slug}>
+                  <strong>{imageCaption}</strong>
+                  <PhotographCredit photograph={photograph} />
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
 
         <section className="section section--stone journeys-future-section">
-          <div className="section-heading">
-            <p className="eyebrow">Future China Chapters</p>
-            <h2>Further chapters, not current routes.</h2>
-            <p>
-              Beijing and Chengdu remain in development. They are not offered
-              as confirmed Localhost routes.
-            </p>
-          </div>
+          <h2>In development</h2>
           <ul className="journeys-future-list">
             {futureChinaJourneys.map((journey) => (
               <li key={journey.place}>{journey.place}</li>
@@ -138,22 +127,22 @@ export default function JourneysPage() {
         </section>
 
         <section className="discovery-conversation">
-            <p className="eyebrow">A conversation</p>
-            <h2>A first direction is enough.</h2>
-            <p>Share the chapter that interests you, your timing, and any questions about the practical fit. A person reviews the details before anything is confirmed.</p>
-            <div className="discovery-context-links">
-              <Link
-                className="text-link"
-                data-track-event="request_route"
-                data-track-source="journeys_final"
-                href={journeysInquiryHref}
-              >
-                Begin a conversation
-              </Link>
-              <Link className="text-link" data-focus-destination href="/china">
-                Return to China
-              </Link>
-            </div>
+          <p className="eyebrow">A conversation</p>
+          <h2>A first direction is enough.</h2>
+          <p>Tell us how much time you have and what caught your eye. If two places appeal to you, we can help you choose where to start.</p>
+          <div className="discovery-context-links">
+            <Link
+              className="text-link"
+              data-track-event="request_route"
+              data-track-source="journeys_final"
+              href={journeysInquiryHref}
+            >
+              Begin a conversation
+            </Link>
+            <Link className="text-link" data-focus-destination href="/china">
+              Return to China
+            </Link>
+          </div>
         </section>
       </main>
       <SiteFooter discovery />

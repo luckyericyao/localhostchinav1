@@ -247,51 +247,6 @@ export const culturalVisualLayers = {
   }
 } as const;
 
-export const chinaJourneys = [
-  {
-    place: "Shanxi",
-    line: "Ancient China, without the tourist filter.",
-    href: "/china/shanxi",
-    image: "/images/shanxi-ancient-grotto.png",
-    alt: "Weathered Buddhist grotto stone and old timber temple architecture in Shanxi.",
-    summary:
-      "Ancient temples, caves, wooden pagodas, merchant courtyards, noodles, Fenjiu, Buddhist mountains, and northern Chinese civilization — best understood with a host who knows the roads and the context.",
-    bestFor:
-      "Ancient architecture, Buddhist depth, road-based northern history",
-    featured: true
-  },
-  {
-    place: "Shaolin",
-    line: "Zen practice, martial discipline, and mountain stillness.",
-    href: "/china/shaolin",
-    image: "/images/shaolin-temple-gate.png",
-    alt: "Shaolin Temple courtyard beneath Songshan mountain haze in restrained morning light.",
-    summary:
-      "A private cultural route around Dengfeng and Songshan, centered on temple atmosphere, Chan heritage, martial practice, mountain roads, discipline, and stillness.",
-    bestFor: "Chan atmosphere, martial discipline, mountain stillness"
-  },
-  {
-    place: "Huizhou",
-    line: "Hidden villages, ink landscapes, and the road to Huangshan.",
-    href: "/china/huizhou",
-    image: "/images/huizhou-rain-courtyard.png",
-    alt: "A rain-washed Huizhou lane with white walls, dark tiled roofs, and mountain mist.",
-    summary:
-      "A private route through old villages, ancestral halls, tea culture, stone lanes, mountain mist, and the quiet beauty of southern Chinese built culture.",
-    bestFor: "Villages, tea, ancestral halls, ink landscape"
-  },
-  {
-    place: "Shanghai",
-    line: "Your first stop, and more.",
-    href: "/china/shanghai",
-    image: "/images/shanghai-bund-walk.png",
-    alt: "A quiet early evening walk along the Bund in Shanghai with historic riverfront architecture.",
-    summary:
-      "Begin with the Bund, a table chosen for your appetite and privacy, and an evening beyond the skyline. Practical arrival support makes the next China route easier.",
-    bestFor: "First China arrival, the Bund, private dining, a considered evening"
-  }
-];
-
 export const futureChinaJourneys = [
   {
     place: "Beijing",
@@ -374,7 +329,8 @@ export const chinaRoutePages = {
   shanxi: {
     eyebrow: "Flagship China Route",
     title: "Shanxi — Ancient China, without the tourist filter.",
-    thesis: "Ancient China, without the tourist filter.",
+    sampleDayTitle: "A day in Datong",
+    sampleDayNote: "Give Yungang the whole morning. Save Jinci for a separate day near Taiyuan.",
     image: "/images/shanxi-ancient-grotto.png",
     alt: "Weathered Buddhist grotto stone and old timber temple architecture in Shanxi.",
     body:
@@ -426,8 +382,8 @@ export const chinaRoutePages = {
     snapshot: [
       { label: "Ideal Length", value: "4–6 days" },
       { label: "Entry", value: "Taiyuan or Datong" },
-      { label: "Best For", value: "Ancient sites, Buddhist depth, road-based culture" },
-      { label: "Pace", value: "Measured, road-aware, history-heavy" },
+      { label: "Best For", value: "Yungang caves and timber temples" },
+      { label: "Pace", value: "Long drives between sites" },
       { label: "Physical Demand", value: "Moderate steps, road time, uneven older sites" },
       { label: "Comfort", value: "Hotel comfort and access to older sites need separate planning" },
       { label: "Season", value: "Spring and autumn for easier pacing; winter for stark atmosphere" },
@@ -468,23 +424,19 @@ export const chinaRoutePages = {
     sampleDay: [
       {
         title: "Morning",
-        copy:
-          "After breakfast in Datong, a car brings you to Yungang. The host introduces Northern Wei Buddhist history before the caves, with the visit timed around opening conditions and your walking comfort."
+        copy: "At the Yungang caves, pick out a fold in a stone robe. Ask your host how the carving changed under the Northern Wei."
       },
       {
         title: "Noon",
-        copy:
-          "Lunch stays regional and grounded: noodles, vinegar, a careful local table, or a quiet private room if the group needs pause. The host handles ordering, pace, and what the food reveals about northern China."
+        copy: "Try a few bites of Datong noodles before adding a splash of Shanxi vinegar."
       },
       {
         title: "Afternoon",
-        copy:
-          "If this is a southbound road day, Yingxian can follow after lunch; otherwise stay with Datong rather than adding another transfer. Jinci belongs to a later Taiyuan day, not the same afternoon."
+        copy: "Stay in Datong for a slower afternoon. If you’re heading south, stop at the Wooden Pagoda in Yingxian."
       },
       {
         title: "Evening",
-        copy:
-          "The day settles with a simple meal, Fenjiu context if appropriate, and a review of what mattered. Logistics for the next road day are adjusted quietly before the traveler needs to ask."
+        copy: "Over dinner, trace tomorrow’s drive with your host and decide where you’d like more time on foot."
       }
     ],
     hostChanges: [
@@ -540,7 +492,8 @@ export const chinaRoutePages = {
   shaolin: {
     eyebrow: "Dengfeng / Songshan",
     title: "Shaolin — Zen practice, martial discipline, and mountain stillness.",
-    thesis: "Practice before performance.",
+    sampleDayTitle: "On foot at Shaolin",
+    sampleDayNote: "This walk starts at the monastery. Watching martial arts training requires separate permission.",
     image: "/images/shaolin-temple-gate.png",
     alt: "Shaolin Temple courtyard beneath Songshan mountain haze in restrained morning light.",
     body:
@@ -592,8 +545,8 @@ export const chinaRoutePages = {
     snapshot: [
       { label: "Ideal Length", value: "3–5 days" },
       { label: "Entry", value: "Zhengzhou or Luoyang" },
-      { label: "Best For", value: "Chan heritage, martial discipline, mountain stillness" },
-      { label: "Pace", value: "Slow mornings, selective movement, low spectacle" },
+      { label: "Best For", value: "Chan Buddhism and martial arts" },
+      { label: "Pace", value: "Steps and mountain paths" },
       { label: "Physical Demand", value: "Moderate stairs, mountain paths, weather exposure" },
       { label: "Comfort", value: "Comfortable base with temple and mountain textures" },
       { label: "Season", value: "Early spring and autumn for clearer mountain rhythm" },
@@ -634,23 +587,19 @@ export const chinaRoutePages = {
     sampleDay: [
       {
         title: "Morning",
-        copy:
-          "Leave your Dengfeng base by car for Shaolin Monastery. The host introduces temple etiquette and Chan heritage before entering; timing follows opening conditions and the group, not a guaranteed private slot."
+        copy: "Before you enter Shaolin Monastery, ask your host about temple etiquette and the place of Chan in daily life."
       },
       {
         title: "Noon",
-        copy:
-          "Lunch is kept simple and restorative: local dishes, vegetarian Buddhist food where suitable, or a calm table away from performance energy. The host reads fatigue, appetite, and crowd rhythm."
+        copy: "Pause for a simple local lunch. Decide over tea how much farther you’d like to walk."
       },
       {
         title: "Afternoon",
-        copy:
-          "Continue to the nearby Pagoda Forest if walking comfort allows. Training observation needs separate permission; Songyang Academy can wait for another Dengfeng day rather than filling this one."
+        copy: "If you’re comfortable walking on, visit the Pagoda Forest. Look for differences in the shapes of the towers."
       },
       {
         title: "Evening",
-        copy:
-          "The day closes quietly: tea, a local meal, or a short walk rather than forced entertainment. The host adjusts the next morning around weather, access, body energy, and the traveler’s seriousness."
+        copy: "Back in Dengfeng, check the mountain weather with your host before choosing a path on Songshan for tomorrow."
       }
     ],
     hostChanges: [
@@ -706,7 +655,8 @@ export const chinaRoutePages = {
   huizhou: {
     eyebrow: "Huizhou / Huangshan",
     title: "Huizhou — Hidden villages, ink landscapes, and the road to Huangshan.",
-    thesis: "Ink, mountain, courtyard, tea.",
+    sampleDayTitle: "Following water through Hongcun",
+    sampleDayNote: "Leave Huangshan for a separate day when the weather suits a mountain walk.",
     image: "/images/huizhou-rain-courtyard.png",
     alt: "A rain-washed Huizhou lane with white walls, dark tiled roofs, and mountain mist.",
     body:
@@ -757,9 +707,9 @@ export const chinaRoutePages = {
     ],
     snapshot: [
       { label: "Ideal Length", value: "4–6 days" },
-      { label: "Entry", value: "Huangshan, Hangzhou, or Shanghai extension" },
-      { label: "Best For", value: "Villages, tea, ancestral halls, ink landscape" },
-      { label: "Pace", value: "Slow, atmospheric, weather-aware" },
+      { label: "Entry", value: "Huangshan or Hangzhou" },
+      { label: "Best For", value: "Hongcun, tea and ancestral halls" },
+      { label: "Pace", value: "Village walks and tea breaks" },
       { label: "Physical Demand", value: "Light to moderate walking on stone lanes and mountain paths" },
       { label: "Comfort", value: "Refined stays where available, rural texture nearby" },
       { label: "Season", value: "Spring and autumn for village light; mist is welcome year-round" },
@@ -769,7 +719,7 @@ export const chinaRoutePages = {
       eyebrow: "Village & Mountain",
       title: "Hongcun, Xidi, and a considered mountain day.",
       body:
-        "Hongcun and Xidi form the village part of the route in Yi County, with Huangshan added when weather and route length allow. A mountain day has its own transfer, walking, and overnight decisions; it is not another village stop.",
+        "Huizhou can also follow a stay in Shanghai. Start in Hongcun and Xidi, with Huangshan added when weather and route length allow. A mountain day has its own transfer, walking, and overnight decisions; it is not another village stop.",
       images: [
         {
           title: "Hongcun — Yi County",
@@ -800,23 +750,19 @@ export const chinaRoutePages = {
     sampleDay: [
       {
         title: "Morning",
-        copy:
-          "After tea, enter Hongcun with the host to read Moon Pond, village lanes, and the relationship between water and houses. The car waits outside the walking area; timing accounts for crowds and weather."
+        copy: "Start at Moon Pond. Follow a channel into the lanes and see where the water passes close to the houses."
       },
       {
         title: "Noon",
-        copy:
-          "Lunch is chosen for regional taste and comfort: vegetables, river fish if suitable, local staples, or a quieter table when the group needs privacy. Payment, ordering, and pacing stay in the background."
+        copy: "Ask what vegetables are in season and whether there’s local river fish for the table."
       },
       {
         title: "Afternoon",
-        copy:
-          "Stay with one house or hall, or transfer by car to Xidi if there is time and appetite for another village. Huangshan is a separate mountain day, with its own weather and walking decisions."
+        copy: "Linger over the carvings around one doorway. If you’d like to compare two villages, continue by car to Xidi."
       },
       {
         title: "Evening",
-        copy:
-          "The route softens into a streamside walk, tea, or a restrained dinner. The host uses the evening to adjust tomorrow around mist, mountain access, village repairs, and the traveler’s appetite for quiet."
+        copy: "Take a short walk beside the stream, or settle in for tea as the light fades."
       }
     ],
     hostChanges: [
@@ -872,7 +818,8 @@ export const chinaRoutePages = {
   shanghai: {
     eyebrow: "Shanghai First Stop",
     title: "Shanghai — Your first stop, and more.",
-    thesis: "The Bund, a well-chosen table, and an evening beyond the skyline.",
+    sampleDayTitle: "A first day in Shanghai",
+    sampleDayNote: "Arriving late? Start with dinner and save the river walk for the next day.",
     image: "/images/shanghai-bund-walk.png",
     alt: "A quiet early evening walk along the Bund in Shanghai with historic riverfront architecture.",
     routeNote:
@@ -925,9 +872,9 @@ export const chinaRoutePages = {
     ],
     snapshot: [
       { label: "Ideal Length", value: "2–4 days" },
-      { label: "Entry", value: "Pudong, Hongqiao, or rail arrival" },
-      { label: "Best For", value: "First China arrival, food, Bund context, after-dark rhythm" },
-      { label: "Pace", value: "Polished, flexible, jet-lag aware" },
+      { label: "Entry", value: "Pudong, Hongqiao or rail" },
+      { label: "Best For", value: "The Bund, dinner and a night walk" },
+      { label: "Pace", value: "Short walks after your flight" },
       { label: "Physical Demand", value: "Light to moderate city walking, weather and traffic aware" },
       { label: "Comfort", value: "High-comfort urban base with local texture nearby" },
       { label: "Season", value: "Autumn and spring for easier walking and river light" },
@@ -968,23 +915,19 @@ export const chinaRoutePages = {
     sampleDay: [
       {
         title: "Morning",
-        copy:
-          "After arrival, allow time for luggage, payment setup, and rest. A short walk near the hotel and coffee or tea can follow; the host helps with practical questions before the day becomes ambitious."
+        copy: "Leave your bags at the hotel. After a rest, walk with your host to a nearby café and try paying locally."
       },
       {
         title: "Noon",
-        copy:
-          "Lunch is selected around appetite, privacy, and comfort. The host handles ordering, translation, payment flow, and the small codes of a Shanghai table without making the meal feel managed."
+        copy: "Choose a dish from the lunch menu with your host and learn how to order it again."
       },
       {
         title: "Afternoon",
-        copy:
-          "Walk the Bund when light, weather, and crowds suit the day. The host connects the riverfront buildings with Shanghai's trading history and the city across the water, leaving time to look and ask questions."
+        copy: "On the Bund, look up at the old trading houses, then across the river to Pudong. What catches your eye?"
       },
       {
         title: "Evening",
-        copy:
-          "Dinner follows your appetite, dietary needs, and privacy preferences. A private room is considered if available and agreed. Afterwards, a lane or river walk can bring the day to a quieter close, with the host checking transport and leaving room for your energy."
+        copy: "Choose a quiet table for dinner. If you’d prefer a private room, your host can check availability in advance."
       }
     ],
     hostChanges: [

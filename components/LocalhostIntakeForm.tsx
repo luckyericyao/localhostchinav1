@@ -48,26 +48,40 @@ const routeLabels: Record<Exclude<LocalhostRouteContext, "china-general">, strin
   shanxi: "Shanxi",
   shaolin: "Shaolin"
 };
-const namedRouteInterests = [
-  routeLabels.shanxi, routeLabels.shaolin, routeLabels.huizhou,
-  routeLabels.shanghai, routeLabels.beijing, routeLabels.chengdu
-];
+const namedRoutes = ["shanxi", "shaolin", "huizhou", "shanghai", "beijing", "chengdu"] as const;
+const namedRouteInterests = namedRoutes.map((route) => routeLabels[route]);
+const futureRouteNotice = "This chapter is still in development and is not offered as a confirmed route.";
 
-const roleCopy: Record<LocalhostIntentType, { detailScope: string; helper: string; label: string }> = {
+const routeExamples: Partial<Record<LocalhostRouteContext, string>> = {
+  shanxi: "Could we spend a morning looking at the timber halls around Datong?",
+  shaolin: "We’d like to walk on Mount Song and learn how people train today.",
+  huizhou: "Could we spend a day between a riverside village and the tea fields?",
+  shanghai: "We land in the afternoon. Is there time for a Bund walk before dinner?"
+};
+
+const roleCopy: Record<LocalhostIntentType, {
+  detailScope: string;
+  example: string;
+  helper: string;
+  label: string;
+}> = {
   host: {
     detailScope: "host",
-    helper: "Share the place, field, or local world you can represent with care.",
-    label: "What place, city, field, or local world could you help someone enter?"
+    example: "I can explain the carvings in our village halls in Huizhou.",
+    helper: "Mention where you live and what you know well.",
+    label: "What could you share with a visitor?"
   },
   partner: {
     detailScope: "partnership",
-    helper: "Share the route, relationship, or collaboration you want to explore.",
-    label: "What kind of route, relationship, or collaboration are you considering?"
+    example: "Our gallery would like to offer a tour with the curator.",
+    helper: "A sentence about your work and the idea is enough.",
+    label: "How would you like to work together?"
   },
   traveler: {
     detailScope: "route",
-    helper: "A place, interest, rough date, or practical need is enough to begin.",
-    label: "What kind of China do you want to understand?"
+    example: "We have five days in spring and love old temples and long walks.",
+    helper: "Dates can stay open.",
+    label: "What draws you to China?"
   }
 };
 
@@ -288,6 +302,10 @@ function routeInterestLabel(routeContext?: LocalhostRouteContext) {
   return routeContext && routeContext !== "china-general" ? routeLabels[routeContext] : "";
 }
 
+function isFutureInterest(value: string) {
+  return value === routeLabels.beijing || value === routeLabels.chengdu;
+}
+
 function initialDetails(routeContext?: LocalhostRouteContext): Record<string, string> {
   const label = routeInterestLabel(routeContext);
   return label ? { routeInterest: label } : {};
@@ -351,9 +369,13 @@ export function LocalhostIntakeForm({
   const optionalDetails = { ...details, ...replyDetails };
   const fields = useMemo(() => detailsForIntent(activeIntent), [activeIntent]);
   const routeLabel = routeInterestLabel(routeContext);
-  const matchedInitialInterest = activeIntent === "traveler" && initialRouteInterest &&
-    details.routeInterest === routeInterestLabel(initialRouteInterest);
-  const displayedRouteInterest = matchedInitialInterest ? details.routeInterest : routeLabel;
+  // A choice in the private draft changes the prompts, never the page attribution.
+  const selectedRoute = activeIntent === "traveler"
+    ? namedRoutes.find((route) => routeLabels[route] === details.routeInterest)
+    : undefined;
+  const displayedRouteInterest = routeInterestLabel(selectedRoute);
+  const futureRoute = isFutureInterest(displayedRouteInterest);
+  const routeExample = selectedRoute && routeExamples[selectedRoute];
   const noteCopy = roleCopy[activeIntent];
   const optionalScope = noteCopy.detailScope;
   const canRepresentTraveler = showRoleTabs && activeIntent === "traveler" && !compact;
@@ -619,6 +641,30 @@ export function LocalhostIntakeForm({
       ref={formRef}
     >
       <h2 className="visually-hidden">Private inquiry details</h2>
+      {showRoleTabs && !contextLocked ? (
+        <fieldset className="role-tabs">
+          <legend className="visually-hidden">I am a</legend>
+          <div>
+            {(["traveler", "host", "partner"] as const).map((role) => (
+              <button
+                aria-pressed={activeIntent === role}
+                className="role-tab"
+                disabled={isPending}
+                key={role}
+                onClick={(event) => {
+                  if (role === activeIntent) return;
+                  if (event.currentTarget.form) captureIntake(event.currentTarget.form);
+                  setActiveIntent(role);
+                  clearSubmissionFeedback();
+                }}
+                type="button"
+              >
+                {role.charAt(0).toUpperCase() + role.slice(1)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       {displayedRouteInterest ? (
         <div className="context-card context-card--compact" aria-label="Route interest">
           <span>Route interest</span>
@@ -686,7 +732,7 @@ export function LocalhostIntakeForm({
       </div>
 
       <label>
-        <span id="short-note-label">{noteCopy.label} *</span>
+        <span id="short-note-label">{routeExample ? `What draws you to ${displayedRouteInterest}?` : noteCopy.label} *</span>
         <small id="short-note-privacy">{inquirySensitiveInformationWarning}</small>
         <textarea
           aria-describedby={errorField === "shortNote" ? "short-note-privacy short-note-hint inquiry-error" : "short-note-privacy short-note-hint"}
@@ -700,11 +746,7 @@ export function LocalhostIntakeForm({
             updateDraft(activeIntent, (draft) => ({ ...draft, shortNote: value }));
             clearSubmissionFeedback();
           }}
-          placeholder={
-            activeIntent === "traveler"
-              ? "For example: five days, old temples, good food, and time to walk."
-              : noteCopy.helper
-          }
+          placeholder={routeExample ?? noteCopy.example}
           ref={shortNoteRef}
           required
           rows={compact ? 3 : 4}
@@ -712,9 +754,9 @@ export function LocalhostIntakeForm({
         />
         <small id="short-note-hint">
           {contextLocked && routeLabel
-            ? "Your route is selected. Tell us your interests or practical needs."
-            : matchedInitialInterest
-              ? "This chapter is still in development and is not offered as a confirmed route."
+            ? "Your route is selected."
+            : futureRoute
+              ? futureRouteNotice
               : noteCopy.helper}{" "}
           <span aria-live="polite">
             {noteOverLimit
@@ -730,73 +772,45 @@ export function LocalhostIntakeForm({
         sent to site analytics.
       </p>
 
-      {showRoleTabs ? (
-        <>
-          {!contextLocked ? (
-            <fieldset className="role-tabs">
-              <legend>I am a</legend>
-              <div>
-                {(["traveler", "host", "partner"] as const).map((role) => (
-                  <button
-                    aria-pressed={activeIntent === role}
-                    className="role-tab"
+      {canRepresentTraveler ? (
+        <div className="representative-intake">
+          <label className="representative-toggle">
+            <input
+              checked={representativeInquiry}
+              disabled={isPending}
+              name="representativeInquiry"
+              onChange={(event) =>
+                updateRepresentativeInquiry(
+                  event.currentTarget.checked,
+                  event.currentTarget.form
+                )
+              }
+              type="checkbox"
+            />
+            <span>I am arranging this on behalf of a traveler</span>
+          </label>
+          {includesRepresentation ? (
+            <div className="representative-details">
+              <p>
+                Assistants, family offices, and trusted advisers can begin.
+                A traveler&apos;s name is optional; initials or a private
+                reference are enough.
+              </p>
+              <div className="optional-field-grid">
+                {travelerRepresentationDetails.map((field) => (
+                  <DetailFieldInput
                     disabled={isPending}
-                    key={role}
-                    onClick={(event) => {
-                      if (role === activeIntent) return;
-                      if (event.currentTarget.form) captureIntake(event.currentTarget.form);
-                      setActiveIntent(role);
-                      clearSubmissionFeedback();
-                    }}
-                    type="button"
-                  >
-                    {role.charAt(0).toUpperCase() + role.slice(1)}
-                  </button>
+                    field={field}
+                    error={errorDetail === field.name ? error : ""}
+                    key={field.name}
+                    onChange={updateDetail}
+                    value={optionalDetails[field.name] || ""}
+                  />
                 ))}
               </div>
-            </fieldset>
-          ) : null}
-          {canRepresentTraveler ? (
-            <div className="representative-intake">
-              <label className="representative-toggle">
-                <input
-                  checked={representativeInquiry}
-                  disabled={isPending}
-                  name="representativeInquiry"
-                  onChange={(event) =>
-                    updateRepresentativeInquiry(
-                      event.currentTarget.checked,
-                      event.currentTarget.form
-                    )
-                  }
-                  type="checkbox"
-                />
-                <span>I am arranging this on behalf of a traveler</span>
-              </label>
-              {includesRepresentation ? (
-                <div className="representative-details">
-                  <p>
-                    Assistants, family offices, and trusted advisers can begin.
-                    A traveler&apos;s name is optional; initials or a private
-                    reference are enough.
-                  </p>
-                  <div className="optional-field-grid">
-                    {travelerRepresentationDetails.map((field) => (
-                      <DetailFieldInput
-                        disabled={isPending}
-                        field={field}
-                        error={errorDetail === field.name ? error : ""}
-                        key={field.name}
-                        onChange={updateDetail}
-                        value={optionalDetails[field.name] || ""}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ) : null}
             </div>
           ) : null}
-        </>
+        </div>
       ) : null}
 
       <div className="localhost-intake-actions">
@@ -1096,10 +1110,13 @@ function DetailFieldInput({
   const labelId = `${id}-label`;
   const helperId = `${id}-hint`;
   const controlDisabled = disabled || (contextLocked && field.name === "routeInterest");
+  const helper = field.name === "routeInterest" && isFutureInterest(value)
+    ? futureRouteNotice
+    : field.helper;
   const accessibilityAttributes = {
     "aria-labelledby": labelId,
     "aria-invalid": Boolean(error),
-    "aria-describedby": [field.helper && helperId, error && "inquiry-error"].filter(Boolean).join(" ") || undefined
+    "aria-describedby": [helper && helperId, error && "inquiry-error"].filter(Boolean).join(" ") || undefined
   };
 
   return (
@@ -1141,7 +1158,7 @@ function DetailFieldInput({
           value={value}
         />
       )}
-      {field.helper ? <small id={helperId}>{field.helper}</small> : null}
+      {helper ? <small id={helperId}>{helper}</small> : null}
       {error ? <InquiryFieldErrorText message={error} /> : null}
     </label>
   );

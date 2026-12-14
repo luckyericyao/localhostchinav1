@@ -13,13 +13,13 @@ type NavigationInquiryLinkProps = {
 export function NavigationInquiryLink({
   className,
   source,
-  label = "Request a Private Route"
+  label
 }: NavigationInquiryLinkProps) {
   const pathname = usePathname();
   const href = buildNavigationInquiryHref(pathname, source);
 
   if (href.startsWith("#")) {
-    return <a className={className} href={href}>{label}</a>;
+    return <a className={className} href={href}>{label ?? "Inquiry"}</a>;
   }
 
   return (
@@ -29,7 +29,7 @@ export function NavigationInquiryLink({
       data-track-source={source}
       href={href}
     >
-      {label}
+      {label ?? "Request a Private Route"}
     </Link>
   );
 }
