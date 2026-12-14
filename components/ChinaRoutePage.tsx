@@ -33,7 +33,8 @@ type RouteGallery = {
 export type ChinaRoutePageContent = {
   eyebrow: string;
   title: string;
-  thesis: string;
+  sampleDayTitle: string;
+  sampleDayNote: string;
   image: string;
   alt: string;
   body: string;
@@ -104,13 +105,14 @@ export function ChinaRoutePage({ route }: ChinaRoutePageProps) {
         data-track-source="route_page"
       >
         <section className="chapter-opening" aria-labelledby="chapter-title">
+          {/* The local AVIF already fits a full-height portrait crop. */}
           <Image
             src={resolveImageSource(route.image)}
             alt={route.alt}
             fill
             fetchPriority="high"
             priority
-            sizes="100vw"
+            unoptimized
             className="chapter-opening-image"
           />
           <div className="chapter-opening-shade" />
@@ -167,20 +169,13 @@ export function ChinaRoutePage({ route }: ChinaRoutePageProps) {
           </section>
         ) : null}
 
-        <section className="section intro-section route-read-section">
-          <div className="section-heading">
+        <section className="section route-read-section" aria-labelledby="sample-day-title">
+          <header>
             <p className="eyebrow">Example Rhythm</p>
-            <h2>A Day Might Feel Like This</h2>
-          </div>
-          <div className="editorial-copy">
-            <p className="lead">{route.thesis}</p>
-            <p>
-              One possible rhythm, not a fixed itinerary. The shape depends on
-              timing, appetite, weather, local interpretation, and the questions
-              the traveler brings.
-            </p>
-          </div>
-          <div className="support-card-grid chapter-rhythm">
+            <h2 id="sample-day-title">{route.sampleDayTitle}</h2>
+            <p className="sample-day-note">{route.sampleDayNote}</p>
+          </header>
+          <div className="chapter-rhythm">
             {route.sampleDay.map((item) => (
               <article className="support-detail-card" key={item.title}>
                 <h3>{item.title}</h3>

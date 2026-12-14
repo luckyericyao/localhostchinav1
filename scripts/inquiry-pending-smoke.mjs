@@ -121,12 +121,28 @@ async function pendingCase(viewport, intentType, outcome, routeContext, flexible
       assert.equal(await roles.count(), flexible ? 1 : 0);
       if (flexible) {
         await routeInterest.selectOption(flexibleChoice);
-        if (futurePreset && flexibleChoice !== futurePreset) {
-          assert.equal(await page.locator(".context-card").count(), 0, "Changing interests removes the earlier future-route label");
-        }
+        const future = flexibleChoice.endsWith(" — future route");
+        const unsure = flexibleChoice === "Not sure yet";
+        const expectedCard = unsure ? [] : [flexibleChoice];
+        const card = page.locator(".context-card strong");
+        const noteHint = page.locator("#short-note-hint");
+        const hasNotice = async (locator) => (await locator.textContent()).includes("still in development");
+        assert.equal(await hasNotice(routeInterest.locator("..")), future);
+        await page.locator(".optional-toggle").click();
+        assert.deepEqual(await card.allTextContents(), expectedCard, "Keep the current choice visible with details folded");
+        assert.equal(await hasNotice(noteHint), future);
+        assert.equal(await page.locator("#inquiry-short-note").inputValue(), "PRIVATE PENDING INTENT");
+        assert.equal(await page.locator("#short-note-label").textContent(),
+          `What draws you to ${future || unsure ? "China" : flexibleChoice}? *`);
+        assert.equal(await page.locator("form[data-inquiry-form]").getAttribute("data-track-route"), submittedContext ?? null);
         await roles.getByRole("button", { name: "Host", exact: true }).click();
+        assert.equal(await card.count(), 0);
+        assert.equal(await hasNotice(noteHint), false);
         assert.equal(await roles.getByRole("button", { name: "Host", exact: true }).getAttribute("aria-pressed"), "true");
         await roles.getByRole("button", { name: "Traveler", exact: true }).click();
+        assert.deepEqual(await card.allTextContents(), expectedCard);
+        assert.equal(await hasNotice(noteHint), future);
+        await page.locator(".optional-toggle").click();
         assert.equal(await routeInterest.inputValue(), flexibleChoice);
       }
     }
@@ -315,6 +331,7 @@ try {
   await pendingCase({ width: 1280, height: 720 }, "traveler", "mailto", "china-general", "Beijing — future route");
   await pendingCase({ width: 390, height: 844 }, "traveler", "email", "beijing", "Beijing — future route");
   await pendingCase({ width: 1280, height: 720 }, "traveler", "mailto", "chengdu", "Huizhou");
+  await pendingCase({ width: 390, height: 844 }, "traveler", "email", "beijing", "Chengdu — future route");
 } finally {
   await browser.close();
 }

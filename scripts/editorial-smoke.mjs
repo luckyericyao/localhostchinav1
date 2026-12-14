@@ -65,7 +65,18 @@ async function inspect(page, path) {
     assert.deepEqual(await cards.evaluateAll((items) => items.map((item) => item.getAttribute("href").split("/").at(-1))), routes);
     assert.deepEqual(await cards.evaluateAll((items) => items.map((item) => item.getAttribute("aria-label"))),
       ["View Shanxi", "View Shaolin", "View Huizhou", "View Shanghai"]);
-    assert.equal(await cards.locator("dt").count(), 12, "Best for, length/entry, pace on each route");
+    assert.equal(await cards.locator("dt").count(), 12, "Highlights, length/arrival and pace on each route");
+    const credits = page.locator(".journey-photo-credits");
+    assert.equal(await credits.locator(".discovery-photo-credit").count(), 4);
+    assert.equal(await credits.locator("a[href^='https://']").count(), 8);
+    assert.equal(await cards.locator(".journey-comparison-kicker").count(), 1);
+    assert.equal(await cards.first().locator(".journey-comparison-kicker").textContent(), "Flagship");
+    for (const card of await cards.all()) {
+      const facts = await card.locator("dd").allTextContents();
+      assert.equal(facts.length, 3);
+      assert.match(facts[1], /^\d+–\d+ days · .+/);
+      assert.ok(facts.every((fact) => fact.trim() && !fact.includes("To be shaped")));
+    }
     const layout = await cards.evaluateAll((items) => ({
       allInView: items.every((item) => item.getBoundingClientRect().bottom <= innerHeight),
       firstVisible: items[0].getBoundingClientRect().top < innerHeight,
@@ -89,9 +100,7 @@ async function inspect(page, path) {
     assert.equal(layout.readable, true, "Core comparison must never wait for a reveal effect");
     assert.equal(layout.usableFacts, true, "Every route must show complete, readable facts and a usable link");
     const { width, height } = page.viewportSize();
-    if (width >= 1280 || (width >= 375 && width <= 430 && height >= 812)) {
-      assert.equal(layout.allInView, true, `Four routes must fit the opening ${width}x${height} viewport`);
-    }
+    assert.equal(layout.allInView, true, `Four routes must fit the opening ${width}x${height} viewport`);
     assert.equal(layout.firstVisible, true);
     assert.deepEqual(await page.locator(".journeys-future-list li").allTextContents(), ["Beijing", "Chengdu"]);
     assert.equal(await page.locator(".journeys-future-section a").count(), 0, "Future chapters must not compete as active routes");
@@ -99,13 +108,18 @@ async function inspect(page, path) {
 }
 
 try {
-  const narrow = await context({ viewport: { width: 320, height: 568 } });
-  const narrowPage = await narrow.newPage();
-  await visit(narrowPage, "/journeys");
-  await inspect(narrowPage, "/journeys");
-  await narrowPage.screenshot({ path: new URL("after-journeys-320.png", artifacts).pathname });
-  await narrow.close();
-  console.log("PASS /journeys 320px: readable route facts, no horizontal overflow");
+  for (const viewport of [{ width: 320, height: 568 }, { width: 360, height: 640 }, { width: 375, height: 667 }]) {
+    const narrow = await context({ viewport });
+    const page = await narrow.newPage();
+    await visit(page, "/journeys");
+    await inspect(page, "/journeys");
+    await page.screenshot({ path: new URL(`after-journeys-${viewport.width}x${viewport.height}.png`, artifacts).pathname });
+    await page.locator(".journey-photo-credits summary").press("Enter");
+    assert.equal(await page.locator(".discovery-photo-credit:visible").count(), 4);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await narrow.close();
+    console.log(`PASS /journeys ${viewport.width}px: four routes above the fold, keyboard credits, no horizontal overflow`);
+  }
 
   for (const viewport of [
     { width: 375, height: 812 }, { width: 390, height: 844 },
@@ -143,11 +157,31 @@ try {
       const next = routes[(index + 1) % routes.length];
       const nextPath = `/china/${next}`;
       await visit(page, path);
+      const hero = page.locator(".chapter-opening-image");
+      await hero.evaluate((image) => image.decode());
+      assert.ok(await hero.evaluate((image) => image.naturalHeight >= image.clientHeight),
+        `${path}: the portrait cover must have enough vertical pixels`);
       await page.waitForFunction((currentPath) => window.localhostDataLayer?.some((item) => item.event === "route_view" && item.path === currentPath), path);
       const links = page.locator(".chapter-continuation-link");
       assert.deepEqual(await links.evaluateAll((items) => items.map((item) => item.getAttribute("href").split("/").at(-1))), routes.filter((item) => item !== slug));
       assert.equal(await page.locator("main > section").count(), 6);
-      assert.equal(await page.locator(".route-read-section").count(), 1);
+      const example = page.locator(".route-read-section");
+      assert.equal(await example.count(), 1);
+      const rhythm = await example.evaluate((section) => {
+        const parts = Array.from(section.querySelectorAll("article"));
+        return {
+          height: section.getBoundingClientRect().height,
+          labels: parts.map((part) => part.querySelector("h3").textContent),
+          stacked: parts.every((part) => part.querySelector("p").getBoundingClientRect().top >= part.querySelector("h3").getBoundingClientRect().bottom),
+          fits: [section, ...section.querySelectorAll("h2, h3, p")].every((item) => item.scrollWidth <= item.clientWidth + 1)
+        };
+      });
+      assert.deepEqual(rhythm.labels, ["Morning", "Noon", "Afternoon", "Evening"], path);
+      assert.ok(rhythm.fits, path + ": example day must fit without horizontal scrolling");
+      if (viewport.width <= 390) {
+        assert.ok(rhythm.stacked, path + ": time labels must leave the full line for the description");
+        assert.ok(rhythm.height <= viewport.height, path + ": example day must fit a phone screen");
+      }
       assert.equal(await links.evaluateAll((items) => items.every((item) =>
         item.getBoundingClientRect().height >= 44 && [...item.children].every((text) => text.scrollWidth <= text.clientWidth))), true, "Continuation link targets and labels must fit");
       if (slug === "shanxi") {
@@ -168,6 +202,9 @@ try {
       }
       await page.locator('[data-track-source="route_final"]').click();
       await page.waitForURL("**/inquiry?**");
+      await page.locator("#inquiry-name").waitFor();
+      assert.equal(await page.evaluate(() => window.scrollY), 0,
+        "Chapter handoff should open at the inquiry heading without scrolling past the footer");
       const query = new URL(page.url()).searchParams;
       assert.equal(query.get("route"), next);
       assert.equal(query.get("sourcePage"), nextPath);

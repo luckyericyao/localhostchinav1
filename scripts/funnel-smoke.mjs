@@ -139,6 +139,7 @@ try {
       }
     }
 
+    const routeExamples = new Set();
     for (const routeName of activeRoutes) {
       for (const [source, selector] of entrypoints) {
         await page.goto(`${baseUrl}/china/${routeName}`, { waitUntil: "load" });
@@ -166,6 +167,12 @@ try {
       await page.waitForFunction(() => document.activeElement?.id === "main-content");
       assert.equal(new URL(page.url()).searchParams.get("route"), routeName);
       assert.equal(await page.locator("form").getAttribute("data-track-route"), routeName);
+      const note = page.locator("#inquiry-short-note");
+      assert.match(await page.locator("#short-note-label").textContent(), new RegExp(routeName, "i"));
+      assert.equal(await note.inputValue(), "", "Examples must never prefill a private inquiry");
+      const example = await note.getAttribute("placeholder");
+      assert.ok(example && !routeExamples.has(example), "Each route needs its own example");
+      routeExamples.add(example);
       await page.keyboard.press("Tab");
       assert.equal(await page.locator("#inquiry-name").evaluate((node) => node === document.activeElement), true);
     }
