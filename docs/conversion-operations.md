@@ -33,10 +33,30 @@ ISO time with a timezone when recording a past event. `report --as-of` includes
 only events that occurred by its cutoff; it reconstructs event time from the
 evidence now available, rather than saving a copy of what was known then.
 
-Use `list --open` for daily follow-up. It omits closed records and orders overdue
-replies by deadline, then unconfigured delivery, upcoming reply deadlines,
-unconfirmed inbox receipt, and cases that already have a reply. The full `list`
-still includes closed records for reconciliation.
+Use `pnpm inquiry:reviews list --open` after each import and at least once
+per working day. Check overdue replies first, then unconfigured delivery,
+overdue inbox checks, upcoming replies, upcoming inbox checks, unsent drafts
+and cases with a reply. Deadlines within a group come first in time order.
+The full `list` retains closed records for reconciliation.
+
+### Check for missing receipts
+
+The first provider acceptance for a reference starts a one-working-day
+deadline on the China calendar described below. Repeated acceptances and
+reassignments keep the original deadline. A draft alone or an unconfigured
+delivery has no inbox deadline. For each open, unconfirmed acceptance the
+queue shows `providerAcceptedAt`, `inboxCheckDueAt`, elapsed wall-clock
+`inboxWaitMinutes`, and `inboxCheckOverdue`. At the deadline, check the
+mailbox and provider status for that reference. Assign a reviewer if needed.
+Record `receive` only after verifying the actual message and its arrival time.
+Leave unresolved cases visible until investigated. The CLI sends no reminders.
+
+In `report`, `pendingInboxChecks` counts all open acceptances awaiting receipt.
+`overdueInboxChecks` is the subset whose deadline has arrived as of the report
+time. A verified receipt through any channel or closure clears the check.
+Only a verified provider receipt counts toward confirmed direct delivery.
+The separate `overdue` count still covers replies due two working days after
+receipt. An unresolved acceptance does not enter the reply sample.
 
 Commands sharing the same ledger path use a short-lived local lock. Repeated
 and overlapping exports append each normalized record once. Use a trusted

@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { importReviewLog, readReviewEvent, reviewOwner, reviewQueue, reviewReport, reviewTime } from "../lib/inquiryOperations.ts";
+import { importReviewLog, readReviewEvent, reviewOwner, reviewQueue, reviewQueueAt, reviewReport, reviewTime } from "../lib/inquiryOperations.ts";
 
 const file = resolve(process.env.LOCALHOST_REVIEW_LEDGER || ".local/inquiry-reviews.jsonl");
 const holidays = (process.env.LOCALHOST_REVIEW_HOLIDAYS || "").split(",").map((item) => item.trim()).filter(Boolean);
@@ -50,20 +50,22 @@ function eventsThrough(events, time) {
 }
 
 function listReviews(events, now, openOnly) {
-  const rows = reviewQueue(eventsThrough(events, now), holidays);
-  if (!openOnly) return rows;
   const cutoff = Date.parse(now);
+  const rows = reviewQueueAt(events, cutoff, holidays);
+  if (!openOnly) return rows;
   return rows.filter((row) => !row.closed).map((row) => {
     const pendingReply = Boolean(row.dueAt && !row.repliedAt);
     const replyOverdue = pendingReply && Date.parse(row.dueAt) <= cutoff;
-    let priority = 4;
+    let priority = 6;
     if (replyOverdue) priority = 0;
     else if (row.status === "delivery_unconfigured") priority = 1;
-    else if (pendingReply) priority = 2;
-    else if (row.status === "awaiting_inbox") priority = 3;
-    return { row: { ...row, replyOverdue }, priority };
+    else if (row.inboxCheckOverdue) priority = 2;
+    else if (pendingReply) priority = 3;
+    else if (row.inboxCheckDueAt) priority = 4;
+    else if (row.status === "awaiting_inbox") priority = 5;
+    return { row: { ...row, replyOverdue }, priority, deadline: row.dueAt ?? row.inboxCheckDueAt ?? "" };
   }).sort((a, b) => a.priority - b.priority ||
-    (a.row.dueAt || "").localeCompare(b.row.dueAt || "") || a.row.inquiryId.localeCompare(b.row.inquiryId)
+    a.deadline.localeCompare(b.deadline) || a.row.inquiryId.localeCompare(b.row.inquiryId)
   ).map(({ row }) => row);
 }
 

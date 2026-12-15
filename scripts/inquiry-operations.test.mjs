@@ -45,6 +45,53 @@ test("reply calendar uses China weekdays and explicit holidays", () => {
   assert.throws(() => replyDueAt("bad timestamp"));
 });
 
+test("inbox checks start at first acceptance and use one China working day", () => {
+  // Late Thursday UTC is already Friday in China. Monday is a configured holiday.
+  const accepted = { inquiryId, event: "provider_accepted", at: "2026-11-05T17:30:00Z" };
+  const history = [
+    { ...accepted, at: "2026-11-09T15:00:00Z" },
+    { inquiryId, event: "email_draft", at },
+    accepted
+  ];
+  const report = (time) => reviewReport(history, time, ["2026-11-09"]);
+  assert.equal(report(at).pendingInboxChecks, 0);
+  assert.equal(report(accepted.at).pendingInboxChecks, 1);
+  assert.equal(report("2026-11-09T17:29:59.999Z").overdueInboxChecks, 0);
+  const due = report("2026-11-09T17:30:00Z");
+  assert.equal(due.overdueInboxChecks, 1);
+  assert.equal(due.pendingInboxChecks, 1);
+  assert.equal(due.overdue, 0);
+  assert.equal(due.replySampleSize, 0);
+  assert.equal(due.inboxConfirmed, 0);
+  assert.equal(due.confirmedDirectDeliveryRate, 0);
+});
+
+test("a receipt or closure ends the inbox check without manufacturing a direct receipt", () => {
+  const accepted = { event: "provider_accepted", at, inquiryId };
+  const end = "2026-12-01T03:00:00Z";
+  for (const resolution of [
+    { event: "closed" },
+    { event: "inbox_received", receiptChannel: "manual" },
+    { event: "inbox_received" }
+  ]) {
+    const history = [accepted, { inquiryId, at: end, ...resolution }];
+    const before = reviewReport(history, "2026-12-01T02:59:59Z");
+    assert.equal(before.overdueInboxChecks, 1);
+    assert.equal(before.overdue, 0);
+    const resolved = reviewReport(history, end);
+    assert.equal(resolved.overdueInboxChecks, 0);
+    assert.equal(resolved.pendingInboxChecks, 0);
+    assert.equal(resolved.directInboxConfirmed, 0);
+    assert.equal(resolved.awaitingReplyWithinWindow, resolution.event === "closed" ? 0 : 1);
+    assert.equal(resolved.overdue, 0);
+  }
+  for (const event of ["email_draft", "delivery_unconfigured"]) {
+    const report = reviewReport([{ inquiryId, at, event }], end);
+    assert.equal(report.pendingInboxChecks, 0);
+    assert.equal(report.overdueInboxChecks, 0);
+  }
+});
+
 test("review imports whitelist metadata and reject browser claims", () => {
   const event = importReviewLog({ message: JSON.stringify({ kind: "localhost_inquiry", event: "delivery_success", recordedAt: at, inquiryId, reviewOwner: "china-review", email: "PRIVATE EMAIL", shortNote: "PRIVATE NOTE" }) });
   assert.deepEqual(event, { event: "provider_accepted", at, inquiryId, owner: "china-review" });
@@ -333,14 +380,34 @@ test("open review queue puts overdue and delivery-blocked inquiries first withou
     entry(4, "provider_accepted", 9 * 24), entry(4, "inbox_received", 9 * 24),
     entry(5, "provider_accepted", 7 * 24), entry(5, "inbox_received", 7 * 24),
     entry(6, "provider_accepted", 1), entry(6, "inbox_received", 1),
-    entry(7, "delivery_unconfigured", 1)
+    entry(7, "delivery_unconfigured", 1),
+    entry(8, "provider_accepted", 15 * 24, { owner: "first-reviewer" }),
+    entry(8, "assigned", 4, { owner: "new-reviewer" }),
+    entry(9, "provider_accepted", 1),
+    entry(10, "email_draft", 12 * 24)
   ];
   writeFileSync(file, events.map((row) => JSON.stringify(row)).join("\n") + "\n", { mode: 0o600 });
   const result = run(["list", "--open"]);
   assert.equal(result.status, 0, result.stderr);
   const queue = JSON.parse(result.stdout);
-  assert.deepEqual(queue.map((row) => row.inquiryId), [4, 5, 7, 6, 3, 2].map(ref));
-  assert.deepEqual(queue.map((row) => row.replyOverdue), [true, true, false, false, false, false]);
+  assert.deepEqual(queue.map((row) => row.inquiryId), [4, 5, 7, 8, 3, 6, 9, 10, 2].map(ref));
+  assert.deepEqual(queue.filter((row) => row.replyOverdue).map((row) => row.inquiryId), [4, 5].map(ref));
+  const late = queue.filter((row) => row.inboxCheckOverdue);
+  assert.deepEqual(late.map((row) => row.inquiryId), [8, 3].map(ref));
+  assert.equal(late[0].owner, "new-reviewer");
+  assert.equal(late[0].providerAcceptedAt, events.find((entry) => entry.inquiryId === ref(8)).at);
+  assert.ok(late[0].inboxWaitMinutes >= 15 * 24 * 60);
+  assert.ok(Date.parse(late[0].inboxCheckDueAt) < now);
+  assert.equal(late[0].dueAt, undefined);
+  assert.match(late[0].nextAction, /inbox/i);
+  assert.equal(queue.find((row) => row.inquiryId === ref(10)).inboxCheckDueAt, undefined);
+  const summary = run(["report"]);
+  assert.equal(summary.status, 0, summary.stderr);
+  const report = JSON.parse(summary.stdout);
+  assert.equal(report.pendingInboxChecks, 3);
+  assert.equal(report.overdueInboxChecks, 2);
+  assert.equal(report.overdue, 2);
+  assert.equal(JSON.stringify(report).includes("new-reviewer"), false);
   assert.equal(JSON.parse(run(["list"]).stdout).find((row) => row.inquiryId === ref(1)).status, "closed");
   assert.equal(run(["report", "--open"]).status, 1);
 });

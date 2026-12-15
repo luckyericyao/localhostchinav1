@@ -25,9 +25,13 @@ export function reviewTime(value: unknown): string | undefined {
 }
 
 export function replyDueAt(receivedAt: string, holidays: readonly string[] = []): string {
-  const date = new Date(receivedAt);
+  return workingDayDeadline(receivedAt, 2, holidays);
+}
+
+function workingDayDeadline(start: string, days: number, holidays: readonly string[]): string {
+  const date = new Date(start);
   if (!Number.isFinite(date.getTime())) throw new Error("Invalid review timestamp.");
-  let remaining = 2;
+  let remaining = days;
   while (remaining > 0) {
     date.setUTCDate(date.getUTCDate() + 1);
     const chinaDate = new Date(date.getTime() + 8 * 60 * 60 * 1000);
@@ -71,7 +75,7 @@ export function importReviewLog(value: unknown): ReviewEvent | null {
 type ReviewRow = {
   inquiryId: string;
   owner?: string;
-  providerAccepted: boolean;
+  providerAcceptedAt?: string;
   fallback: boolean;
   receivedAt?: string;
   receiptChannel?: ReceiptChannel;
@@ -82,8 +86,8 @@ type ReviewRow = {
 export function reviewQueue(events: readonly ReviewEvent[], holidays: readonly string[] = []) {
   const rows = new Map<string, ReviewRow>();
   for (const event of [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
-    const row: ReviewRow = rows.get(event.inquiryId) || { inquiryId: event.inquiryId, providerAccepted: false, fallback: false, closed: false };
-    if (event.event === "provider_accepted") row.providerAccepted = true;
+    const row: ReviewRow = rows.get(event.inquiryId) || { inquiryId: event.inquiryId, fallback: false, closed: false };
+    if (event.event === "provider_accepted") row.providerAcceptedAt ??= event.at;
     if (event.event === "email_draft") row.fallback = true;
     if (!row.closed) {
       const isDelivery = ["provider_accepted", "email_draft", "delivery_unconfigured"].includes(event.event);
@@ -100,9 +104,39 @@ export function reviewQueue(events: readonly ReviewEvent[], holidays: readonly s
     rows.set(event.inquiryId, row);
   }
   return [...rows.values()].map((row) => {
-    const status = row.closed ? "closed" : !row.receivedAt ? (!row.providerAccepted && !row.fallback ? "delivery_unconfigured" : "awaiting_inbox") : !row.owner ? "needs_assignment" : row.repliedAt ? "replied" : "awaiting_reply";
-    const nextAction = { closed: "No open action", delivery_unconfigured: "Restore delivery configuration; receipt has not been confirmed", awaiting_inbox: row.providerAccepted ? "Confirm actual inbox receipt" : "Confirm whether the visitor sent the prepared email", needs_assignment: "Assign a reviewer", replied: "Agree route scope or record closure", awaiting_reply: "Send a substantive human reply" }[status];
-    return { ...row, status, nextAction, dueAt: row.receivedAt ? replyDueAt(row.receivedAt, holidays) : undefined };
+    const providerAccepted = Boolean(row.providerAcceptedAt);
+    const status = row.closed ? "closed"
+      : !row.receivedAt ? (providerAccepted || row.fallback ? "awaiting_inbox" : "delivery_unconfigured")
+      : !row.owner ? "needs_assignment"
+      : row.repliedAt ? "replied" : "awaiting_reply";
+    const nextAction = {
+      closed: "No open action",
+      delivery_unconfigured: "Restore delivery configuration. Receipt has not been confirmed.",
+      awaiting_inbox: providerAccepted ? "Confirm actual inbox receipt" : "Confirm whether the visitor sent the prepared email",
+      needs_assignment: "Assign a reviewer",
+      replied: "Agree route scope or record closure",
+      awaiting_reply: "Send a substantive human reply"
+    }[status];
+    return { ...row, providerAccepted, status, nextAction, dueAt: row.receivedAt ? replyDueAt(row.receivedAt, holidays) : undefined };
+  });
+}
+
+// Both the operator queue and historical reports must use the same clock.
+export function reviewQueueAt(events: readonly ReviewEvent[], cutoff: number, holidays: readonly string[] = []) {
+  const history = events.filter((event) => Date.parse(event.at) <= cutoff);
+  return reviewQueue(history, holidays).map((row) => {
+    const start = row.status === "awaiting_inbox" ? row.providerAcceptedAt : undefined;
+    const inboxCheckDueAt = start ? workingDayDeadline(start, 1, holidays) : undefined;
+    const inboxCheckOverdue = Boolean(inboxCheckDueAt && Date.parse(inboxCheckDueAt) <= cutoff);
+    return {
+      ...row,
+      inboxCheckDueAt,
+      inboxCheckOverdue,
+      inboxWaitMinutes: start ? Math.floor((cutoff - Date.parse(start)) / 60000) : undefined,
+      nextAction: inboxCheckOverdue
+        ? "Check the inbox and delivery status now. Record receipt only when verified."
+        : row.nextAction
+    };
   });
 }
 
@@ -110,7 +144,7 @@ export function reviewReport(events: readonly ReviewEvent[], now = new Date().to
   const asOf = reviewTime(now);
   if (!asOf) throw new Error("Invalid report timestamp.");
   const cutoff = Date.parse(asOf);
-  const rows = reviewQueue(events.filter((event) => Date.parse(event.at) <= cutoff), holidays);
+  const rows = reviewQueueAt(events, cutoff, holidays);
   const accepted = rows.filter((row) => row.providerAccepted);
   const received = rows.filter((row) => row.receivedAt);
   const direct = received.filter((row) => row.providerAccepted && row.receiptChannel === "provider").length;
@@ -121,6 +155,8 @@ export function reviewReport(events: readonly ReviewEvent[], now = new Date().to
     asOf,
     validReferences: rows.length,
     providerAccepted: accepted.length,
+    pendingInboxChecks: rows.filter((row) => row.inboxCheckDueAt).length,
+    overdueInboxChecks: rows.filter((row) => row.inboxCheckOverdue).length,
     inboxConfirmed: received.length,
     directInboxConfirmed: direct,
     manualInboxConfirmed: manual,
