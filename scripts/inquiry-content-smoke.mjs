@@ -272,7 +272,15 @@ async function roleDraftCase(viewport) {
       } }
     ]);
     assert.ok(submissions.every(({ name, email }) => name === "PRIVATE CONTENT TEST" && email === "private-content@example.test"));
+    const nonces = submissions.map((item) => item.retry.nonce);
+    assert.equal(new Set(nonces).size, 3);
+    await choose("Traveler");
+    await email.fill("private-content@example.test");
+    await page.locator('button[type="submit"]').first().click();
+    await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
+    assert.deepEqual(submissions[3].retry, submissions[0].retry);
     const storageAndTelemetry = await page.evaluate(() => JSON.stringify({ local: localStorage, session: sessionStorage, events: window.localhostDataLayer }));
+    for (const nonce of nonces) assert.ok(!storageAndTelemetry.includes(nonce));
     for (const fixture of ["PRIVATE PRINCIPAL FIXTURE", "PRIVATE BROWSER TRAVELER INTENT", "PRIVATE TRAVELER PREFERENCE", "PRIVATE HOST INTENT", "PRIVATE HOST CITY", "PRIVATE PARTNER INTENT", "PRIVATE PARTNER ORGANIZATION"]) {
       assert.ok(!storageAndTelemetry.includes(fixture));
     }
@@ -309,6 +317,7 @@ async function representationCase(viewport) {
     assert.equal(await principal.inputValue(), "PRIVATE REPRESENTATIVE DRAFT");
     await submit.click();
     await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
+    assert.notEqual(submissions[1].retry.nonce, submissions[0].retry.nonce);
     assert.deepEqual(submissions[1].optionalDetails, {
       preferredReply: "Signal", inquiryMadeBy: "Family office", travelerOrPrincipal: "PRIVATE REPRESENTATIVE DRAFT"
     });
@@ -373,6 +382,38 @@ async function routeRoleEntryCase(path, role) {
   }
 }
 
+async function retryWindowCase() {
+  const { context, page, pageErrors, submissions } = await isolatedPage({ width: 390, height: 844 });
+  try {
+    const submit = async () => {
+      await page.locator('button[type="submit"]').first().click();
+      await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
+    };
+    const note = page.locator("#inquiry-short-note");
+    await submit();
+    await note.fill(" PRIVATE CONTENT INTENT ");
+    await submit();
+    assert.deepEqual(submissions[1].retry, submissions[0].retry);
+    await page.evaluate(() => {
+      const now = Date.now;
+      Date.now = () => now() + 16 * 60 * 1000;
+    });
+    await note.fill("PRIVATE CONTENT INTENT");
+    await submit();
+    assert.notEqual(submissions[2].retry.nonce, submissions[0].retry.nonce);
+    await page.evaluate(() => {
+      Object.defineProperty(window.crypto, "randomUUID", { value: undefined });
+    });
+    await note.fill("PRIVATE UPDATED NOTE");
+    await submit();
+    assert.equal(submissions[3].retry, "$undefined");
+    assert.deepEqual(pageErrors, []);
+    console.log("PASS retry window: whitespace ignored, expired attempt replaced, unavailable UUID does not block submission");
+  } finally {
+    await context.close();
+  }
+}
+
 async function blockedAnalyticsCase() {
   const { context, page, pageErrors, submissions } = await isolatedPage(
     { width: 390, height: 844 }, "/inquiry?type=traveler&route=shaolin", true
@@ -398,6 +439,7 @@ async function blockedAnalyticsCase() {
 }
 
 try {
+  await retryWindowCase();
   await blockedAnalyticsCase();
   await routeRoleEntryCase("/inquiry?type=host&route=shaolin", "host");
   await routeRoleEntryCase("/inquiry?type=partner&route=beijing", "partner");

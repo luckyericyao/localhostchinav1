@@ -186,22 +186,35 @@ log and receiving inbox; serverless memory is only a warm-instance guard, not a
 durable database. Repeated references or prepared drafts must not inflate the
 successful delivery count.
 
-Every direct Resend request also carries an idempotency key derived from the
-inquiry reference. Provider retries therefore reuse the same request identity
-for 24 hours instead of creating a second notification. The accepted provider
-message ID is written to the structured server log without recording traveler
-email or inquiry content.
+### Retry behavior
 
-Within the same warm instance, an unchanged retry can reuse the reference and
-email envelope for 15 minutes after preparation, even if the first result was
-an unsent draft or unconfigured delivery. First-attempt time and allowlisted
-source metadata stay stable in the email; later outcome logs use the current
-attempt's source. Browser language and user agent are not used to build the
-email. The bounded cache keeps a fingerprint and attempt metadata, not a copy
-of the inquiry body. An in-flight delivery is shared across concurrent
-requests. After acceptance, the duplicate window starts at acceptance time.
-Expiry, an evicted record, a cold start, or another server instance can still
-create a different reference; this is not durable, cross-instance deduplication.
+For each role, the open form keeps the last validated submission digest, a
+random UUID, its preparation time and the original source in memory. A retry
+of that submission within 15 minutes reuses these values. Edits to submitted
+content, including optional fields, start a new attempt. Whitespace trimming,
+email casing, optional field order and changing roles and back preserve the
+original attempt. The UUID and digest stay out of analytics, browser storage,
+recovery text and the public reference.
+
+The server validates the UUID and timestamp with five minutes of clock
+tolerance. It binds them to the normalized content, role and route. Workers
+with the same deployment settings can reconstruct the same email, public
+reference and full provider idempotency key, even after a lost response.
+The public reference uses a short prefix of the server hash. The delivery
+key uses the entire hash. Rate limits and operational timestamps still use
+server time. The review deadline starts at verified inbox receipt.
+
+Requests reaching separate workers may each call the provider and log an
+outcome. Suppression of duplicate delivery across workers depends on the
+provider honoring the key. Reconcile by reference and provider message ID.
+This does not protect a separate manual email. Reloading the page, opening
+another tab, or submitting after expiry can create another reference.
+
+A warm instance can share an in-flight delivery or reuse a prior acceptance.
+Older forms, missing Web Crypto and invalid retry metadata fall back to
+the previous content-based warm-instance guard and reference-based provider
+key. That fallback cannot coordinate a retry across workers. The caches are
+bounded and keep no copy of the inquiry body after the request settles.
 
 ## Response SLA
 
