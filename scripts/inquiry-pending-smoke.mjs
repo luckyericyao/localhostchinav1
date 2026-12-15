@@ -188,6 +188,9 @@ async function pendingCase(viewport, intentType, outcome, routeContext, flexible
     release();
     await page.waitForFunction(() => document.querySelector('button[type="submit"]')?.textContent !== "Preparing...");
     assert.equal(submissions.length, 1);
+    const { nonce, preparedAt } = submissions[0].retry;
+    assert.match(nonce, /^[0-9a-f-]{36}$/);
+    assert.ok(Number.isSafeInteger(preparedAt) && preparedAt > 0);
     assert.equal(submissions[0].name, "PRIVATE PENDING TEST");
     assert.equal(submissions[0].email, "private-pending@example.test");
     assert.equal(submissions[0].intentType, intentType);
@@ -262,6 +265,7 @@ async function pendingCase(viewport, intentType, outcome, routeContext, flexible
           `Preferred reply: ${expectedChannel}`
         ]) assert.ok(text.includes(fragment), fragment);
         assert.doesNotMatch(text, /Reference:|Provider|Source label|Source page/);
+        assert.equal(text.includes(nonce), false);
       } else {
         assert.equal(await emailContact.count(), 0, "Rate or abuse rejections are not delivery failures");
         assert.equal(await review.count(), 0);
@@ -276,6 +280,7 @@ async function pendingCase(viewport, intentType, outcome, routeContext, flexible
       await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
       assert.equal(await review.count(), 0);
       assert.equal(submissions.length, 2);
+      assert.deepEqual(submissions[1].retry, submissions[0].retry);
       for (const field of ["name", "email", "intentType", "shortNote", "optionalDetails", "routeContext"]) {
         assert.deepEqual(submissions[1][field], submissions[0][field], `Retry changed ${field}`);
       }
@@ -305,6 +310,7 @@ async function pendingCase(viewport, intentType, outcome, routeContext, flexible
     assert.equal(await page.locator(`[name="${detailName}"]`).inputValue(), expectedDetail);
     const events = await page.evaluate(() => window.localhostDataLayer || []);
     const telemetry = JSON.stringify(events);
+    assert.equal(telemetry.includes(nonce), false);
     for (const value of ["PRIVATE PENDING TEST", "private-pending@example.test", "PRIVATE PENDING INTENT", expectedDetail, expectedReply]) {
       assert.equal(telemetry.includes(value), false);
     }
@@ -313,6 +319,11 @@ async function pendingCase(viewport, intentType, outcome, routeContext, flexible
     assert.equal(await page.locator('button[type="submit"]').first().isDisabled(), false,
       "Intentional new edits should remain possible after the previous response");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+    if (outcome === "network-error") {
+      await page.locator('button[type="submit"]').first().click();
+      await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
+      assert.notEqual(submissions[2].retry.nonce, nonce);
+    }
     console.log(`PASS ${viewport.width}px ${intentType} ${outcome}${routeContext ? ` ${routeContext}` : ""}: frozen pending controls, intact draft, accurate receipt${retryMessages[outcome] ? ", intact retry" : ""}${browserOnlyFill ? ", browser-written values retained" : ""}, axe 0`);
   } finally {
     release();

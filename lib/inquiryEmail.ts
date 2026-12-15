@@ -2,6 +2,7 @@ type InquiryEmail = {
   body: string;
   email: string;
   inquiryId: string;
+  idempotencyKey?: string;
   subject: string;
 };
 
@@ -38,7 +39,7 @@ export async function sendInquiryEmail(
         headers: {
           Authorization: `Bearer ${config.apiKey}`,
           "Content-Type": "application/json",
-          "Idempotency-Key": `private-route-review/${inquiry.inquiryId}`
+          "Idempotency-Key": `private-route-review/${inquiry.idempotencyKey ?? inquiry.inquiryId}`
         },
         method: "POST",
         signal: AbortSignal.timeout(5000)

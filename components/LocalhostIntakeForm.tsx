@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { getAnonymousSessionId, trackLocalhostEvent } from "@/components/LocalhostAnalytics";
+import { inquiryRetryWindowMs, orderedInquiryDetails, type InquiryRetry } from "@/lib/inquiryRetry";
 import { buildInquiryHref } from "@/lib/inquiryLinks";
 import { inquirySensitiveInformationWarning, inquiryTextLimits, readInquiryFields } from "@/lib/inquiryValidation";
 import {
@@ -35,6 +36,12 @@ type DetailField = {
 };
 
 type RoleDraft = { shortNote: string; details: Record<string, string> };
+type DraftAttempt = {
+  digest: string;
+  retry: InquiryRetry;
+  sourceLabel?: string;
+  sourcePage?: string;
+};
 type InquiryReceipt = Extract<LocalhostInquiryResult, { ok: true }> & { submittedRouteInterest?: string };
 
 const subscribeToHydration = () => () => {};
@@ -362,6 +369,7 @@ export function LocalhostIntakeForm({
   const resultRef = useRef<HTMLDivElement>(null);
   const shortNoteRef = useRef<HTMLTextAreaElement>(null);
   const representativePathTracked = useRef(false);
+  const attempts = useRef<Partial<Record<LocalhostIntentType, DraftAttempt>>>({});
 
   const { shortNote, details } = drafts[activeIntent];
   const routeContext = activeIntent === "traveler" ? entryRouteContext : undefined;
@@ -532,6 +540,28 @@ export function LocalhostIntakeForm({
 
     const submittedFields = validatedFields.value;
 
+    async function prepareAttempt(): Promise<DraftAttempt | undefined> {
+      try {
+        // Keep one digest per role, never a second copy of the submitted text.
+        const { email, name, shortNote, optionalDetails } = submittedFields;
+        const content = JSON.stringify([email, activeIntent, name, routeContext, shortNote, orderedInquiryDetails(optionalDetails)]);
+        const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
+        const digest = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+        const previous = attempts.current[activeIntent];
+        const now = Date.now();
+        if (previous?.digest === digest && now >= previous.retry.preparedAt &&
+            now - previous.retry.preparedAt < inquiryRetryWindowMs) {
+          return previous;
+        }
+        const next = { digest, retry: { nonce: crypto.randomUUID(), preparedAt: now }, sourcePage, sourceLabel };
+        attempts.current[activeIntent] = next;
+        return next;
+      } catch {
+        // A browser without Web Crypto can still use the original server guard.
+        return undefined;
+      }
+    }
+
     function buildRecoveryText() {
       const { name, email, shortNote, optionalDetails } = submittedFields;
       const details = [...fields, ...travelerRepresentationDetails, ...replyPreferenceDetails]
@@ -553,6 +583,7 @@ export function LocalhostIntakeForm({
 
     startTransition(async () => {
       try {
+        const attempt = await prepareAttempt();
         const response = await submitLocalhostInquiry({
           email: submittedFields.email,
           formElapsedMs: performance.now() - formOpenedAt,
@@ -561,10 +592,11 @@ export function LocalhostIntakeForm({
           name: submittedFields.name,
           optionalDetails: submittedFields.optionalDetails,
           routeContext,
+          retry: attempt?.retry,
           sessionId: getAnonymousSessionId(),
           shortNote: submittedFields.shortNote,
-          sourceLabel,
-          sourcePage
+          sourceLabel: attempt ? attempt.sourceLabel : sourceLabel,
+          sourcePage: attempt ? attempt.sourcePage : sourcePage
         });
 
         if (!response.ok) {

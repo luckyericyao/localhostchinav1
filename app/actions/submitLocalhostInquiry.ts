@@ -8,6 +8,7 @@ import {
   localhostResponseWindow
 } from "@/lib/contact";
 import { persistLocalhostMetric } from "@/lib/metrics";
+import { inquiryRetryWindowMs, orderedInquiryDetails, validInquiryRetry, type InquiryRetry } from "@/lib/inquiryRetry";
 import { sendInquiryEmail } from "@/lib/inquiryEmail";
 import { normalizeMetricSessionId } from "@/lib/metricSession";
 import { normalizeMetricPath, normalizeMetricSource } from "@/lib/metricDimensions";
@@ -33,6 +34,7 @@ export type LocalhostInquiryPayload = {
   name: string;
   optionalDetails?: Record<string, string>;
   routeContext?: LocalhostRouteContext;
+  retry?: InquiryRetry;
   sessionId?: string;
   shortNote?: string;
   sourceLabel?: string;
@@ -68,7 +70,6 @@ export type LocalhostInquiryResult =
 
 const minimumSubmitDelayMs = 900;
 const inquiryWindowMs = 60 * 60 * 1000;
-const duplicateWindowMs = 15 * 60 * 1000;
 const maxInquiriesPerWindow = 8;
 const maxRecentAttempts = 1024;
 const maxPrefilledMailtoLength = 1800;
@@ -219,12 +220,12 @@ function isRateLimited(requestKey: string, now: number) {
   return current.count > maxInquiriesPerWindow;
 }
 
-function createInquiryId(createdAt: string) {
+function createInquiryId(createdAt: string, deliveryKey?: string) {
   const dateLabel =
     createdAt.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ||
     new Date().toISOString().slice(0, 10);
 
-  return `LH-${dateLabel}-${randomUUID().slice(0, 8).toUpperCase()}`;
+  return `LH-${dateLabel}-${(deliveryKey ?? randomUUID()).slice(0, 8).toUpperCase()}`;
 }
 
 function formatLabel(value: string) {
@@ -362,7 +363,7 @@ export async function submitLocalhostInquiry(
   const sourcePage = normalizeMetricPath(payload.sourcePage);
   const sourceLabel = normalizeMetricSource(payload.sourceLabel);
   // A fingerprint and a retried email must use the same field ordering.
-  const details = Object.entries(optionalDetails).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
+  const details = orderedInquiryDetails(optionalDetails);
 
   const now = Date.now();
   pruneInquiryGuards(now);
@@ -389,7 +390,14 @@ export async function submitLocalhostInquiry(
     shortNote
   });
 
-  let attempt = recentAttempts.get(fingerprint);
+  // Bind a random form attempt to the validated content. Independent workers
+  // can reconstruct the same envelope without sharing or persisting the note.
+  const retry = validInquiryRetry(payload.retry, now) ? payload.retry : undefined;
+  const deliveryKey = retry
+    ? createHash("sha256").update(JSON.stringify([retry.nonce, retry.preparedAt, fingerprint])).digest("hex")
+    : undefined;
+  const cacheKey = deliveryKey ?? fingerprint;
+  let attempt = recentAttempts.get(cacheKey);
   if (attempt?.accepted) {
     logInquiryEvent("duplicate", {
       sessionId,
@@ -423,16 +431,16 @@ export async function submitLocalhostInquiry(
       if (!oldestSettled) return { ok: false, message: "Please wait before sending another inquiry." };
       recentAttempts.delete(oldestSettled);
     }
-    const createdAt = new Date(now).toISOString();
+    const createdAt = new Date(retry?.preparedAt ?? now).toISOString();
     attempt = {
       accepted: false,
       createdAt,
-      expiresAt: now + duplicateWindowMs,
-      inquiryId: createInquiryId(createdAt),
+      expiresAt: now + inquiryRetryWindowMs,
+      inquiryId: createInquiryId(createdAt, deliveryKey),
       sourceLabel,
       sourcePage
     };
-    recentAttempts.set(fingerprint, attempt);
+    recentAttempts.set(cacheKey, attempt);
   }
 
   const { inquiryId } = attempt;
@@ -452,6 +460,7 @@ export async function submitLocalhostInquiry(
   const pending = attempt.delivery;
   const delivery = pending || sendInquiryEmail({
     body: emailContent.internalBody,
+    idempotencyKey: deliveryKey,
     email,
     inquiryId,
     subject: emailContent.subject
@@ -466,7 +475,7 @@ export async function submitLocalhostInquiry(
     emailDelivery = await delivery;
     if (emailDelivery.ok && !attempt.accepted) {
       attempt.accepted = true;
-      attempt.expiresAt = Date.now() + duplicateWindowMs;
+      attempt.expiresAt = Date.now() + inquiryRetryWindowMs;
     }
   } finally {
     if (attempt.delivery === delivery) attempt.delivery = undefined;

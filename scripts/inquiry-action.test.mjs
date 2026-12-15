@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import * as inquiryRetry from "../lib/inquiryRetry.ts";
+import { sendInquiryEmail } from "../lib/inquiryEmail.ts";
 import { normalizeMetricSessionId } from "../lib/metricSession.ts";
 import { readInquiryFields } from "../lib/inquiryValidation.ts";
 import { normalizeMetricPath, normalizeMetricSource } from "../lib/metricDimensions.ts";
@@ -28,6 +30,7 @@ function harness(send, contactEmail = "owner@example.test", publicEmail = contac
       localhostResponseWindow: "within two working days"
     },
     "@/lib/metrics": { persistLocalhostMetric: async (metric) => { metrics.push(metric); } },
+    "@/lib/inquiryRetry": inquiryRetry,
     "@/lib/inquiryEmail": { sendInquiryEmail: send },
     "@/lib/metricSession": { normalizeMetricSessionId },
     "@/lib/metricDimensions": { normalizeMetricPath, normalizeMetricSource },
@@ -57,6 +60,91 @@ const payload = {
   intentType: "traveler", routeContext: "shanxi", shortNote: "Timber temples with moderate walking."
 };
 const accepted = { ok: true, providerMessageId: "test-provider-id" };
+
+test("independent instances share the provider key and exact envelope after a lost response", async () => {
+  const requests = [];
+  const provider = new Map();
+  const deliver = async (mail) => sendInquiryEmail(mail, {
+    apiKey: "test-only", from: "from@example.test", to: "to@example.test"
+  }, async (_url, options) => {
+    const key = options.headers["Idempotency-Key"];
+    requests.push({ key, body: options.body });
+    if (!provider.has(key)) provider.set(key, { body: options.body, id: "receipt-" + provider.size });
+    if (provider.get(key).body !== options.body) return new Response(null, { status: 409 });
+    if (requests.length <= 2) throw new Error("Simulated lost provider response");
+    return Response.json({ id: provider.get(key).id });
+  });
+  const a = harness(deliver);
+  const b = harness(deliver);
+  const c = harness(deliver);
+  const retry = { nonce: crypto.randomUUID(), preparedAt: a.now() };
+  const original = { ...payload, retry, sourcePage: "/china/shanxi", sourceLabel: "Footer",
+    optionalDetails: { timing: "Spring", avoidances: "Long drives" } };
+  const first = await a.submit(original);
+  assert.equal(first.delivery, "mailto");
+  b.advance(5000);
+  c.advance(20000);
+  const again = { ...original, email: " Traveler@Example.Test ", formElapsedMs: 6000,
+    optionalDetails: { avoidances: "Long drives", timing: "Spring" } };
+  const results = await Promise.all([b.submit(again), c.submit(again)]);
+  assert.deepEqual(results.map((item) => item.delivery), ["email", "email"]);
+  assert.equal(requests.length, 4);
+  assert.equal(provider.size, 1);
+  for (const request of requests) assert.deepEqual(request, requests[0]);
+  assert.match(requests[0].key, /^private-route-review\/[a-f0-9]{64}$/);
+  assert.equal(new Set([first, ...results].map((item) => item.inquiryId)).size, 1);
+  assert.match(first.inquiryId, /^LH-\d{4}-\d{2}-\d{2}-[A-F0-9]{8}$/);
+  const outputs = JSON.stringify([first, results, a.events, b.events, c.events, a.metrics, b.metrics, c.metrics, requests[0].body]);
+  assert.equal(outputs.includes(retry.nonce), false);
+  assert.equal(outputs.includes(requests[0].key.split("/")[1]), false);
+  assert.equal((await b.submit(original)).delivery, "duplicate");
+  assert.equal(requests.length, 4);
+});
+
+test("a reused nonce cannot attach other fields, routes or roles to a receipt", async () => {
+  const mails = [];
+  const h = harness(async (mail) => { mails.push(mail); return accepted; });
+  const retry = { nonce: crypto.randomUUID(), preparedAt: h.now() };
+  const changes = [{}, { shortNote: "A different day." }, { intentType: "host" },
+    { routeContext: "huizhou" }, { optionalDetails: { timing: "Spring" } },
+    { email: "other@example.test" }, { retry: { ...retry, nonce: crypto.randomUUID() } }];
+  for (const change of changes) {
+    assert.equal((await h.submit({ ...payload, retry, ...change })).delivery, "email");
+  }
+  assert.equal(new Set(mails.map((mail) => mail.idempotencyKey)).size, changes.length);
+  assert.equal(new Set(mails.map((mail) => mail.inquiryId)).size, changes.length);
+});
+
+test("a slow browser clock still reproduces a late retry across midnight", async () => {
+  const requests = [];
+  const deliver = async (mail) => { requests.push(mail); return accepted; };
+  const a = harness(deliver);
+  const b = harness(deliver);
+  const midnight = Date.UTC(2026, 11, 15);
+  a.advance(midnight - 60000 - a.now());
+  b.advance(midnight + 13 * 60000 - b.now());
+  const retry = { nonce: crypto.randomUUID(), preparedAt: a.now() - 2 * 60000 };
+  const first = await a.submit({ ...payload, retry });
+  const second = await b.submit({ ...payload, retry });
+  assert.match(first.inquiryId, /^LH-2026-12-14-/);
+  assert.equal(first.inquiryId, second.inquiryId);
+  assert.equal(requests[0].idempotencyKey, requests[1].idempotencyKey);
+  assert.equal(requests[0].body, requests[1].body);
+});
+
+test("invalid, stale or implausible retry metadata leaves legacy delivery available", async () => {
+  const nonce = crypto.randomUUID();
+  for (const retry of [null, "bad", { nonce: "arbitrary", preparedAt: Date.now() },
+    { nonce, preparedAt: Date.now() - 21 * 60000 }, { nonce, preparedAt: Date.now() + 3600000 },
+    { nonce, preparedAt: NaN }, { nonce, preparedAt: "123" }]) {
+    const mails = [];
+    const h = harness(async (mail) => { mails.push(mail); return accepted; });
+    const result = await h.submit({ ...payload, retry });
+    assert.equal(result.delivery, "email");
+    assert.equal(mails[0].idempotencyKey, undefined);
+    assert.equal((await h.submit(payload)).inquiryId, result.inquiryId);
+  }
+});
 
 test("route context is only used for traveler reviews", async () => {
   const mails = [];
