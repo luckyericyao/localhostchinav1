@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { normalizeMetricSessionId } from "@/lib/metricSession";
-import { normalizeMetricName, normalizeMetricPath, normalizeMetricRoute, normalizeMetricSource } from "@/lib/metricDimensions";
+import {
+  normalizeFunnelVersion, normalizeMetricIntent, normalizeMetricName,
+  normalizeMetricPath, normalizeMetricRoute, normalizeMetricSource
+} from "@/lib/metricDimensions";
 import {
   isAllowedClientMetricEvent,
   persistLocalhostMetric,
@@ -27,6 +30,8 @@ export async function POST(request: Request) {
         : undefined;
     const metric = {
       event,
+      funnelVersion: normalizeFunnelVersion(payload?.funnelVersion),
+      intentType: normalizeMetricIntent(payload?.intentType),
       metricName: event === "web_vital" ? normalizeMetricName(payload?.metricName) : "",
       path: normalizeMetricPath(payload?.path),
       route: normalizeMetricRoute(payload?.route),

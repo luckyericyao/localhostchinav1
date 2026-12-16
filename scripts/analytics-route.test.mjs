@@ -99,3 +99,26 @@ test("analytics dimensions cannot carry private text or URL parameters", async (
     assert.equal(JSON.stringify([h.captured, h.logged]).includes(value), false, `Leaked ${value}`);
   }
 });
+
+test("only explicit current funnel versions and known inquiry roles reach logs", async () => {
+  const h = harness();
+  for (const intentType of ["traveler", "host", "partner"]) {
+    for (const event of ["inquiry_focus", "inquiry_input_start"]) {
+      const response = await h.post(request({ event, intentType, path: "/inquiry", funnelVersion: 2,
+        origin: "server", inquiryId: "LH-2026-10-03-ABCDEF01", shortNote: "PRIVATE NOTE" }));
+      assert.equal(response.status, 200);
+      assert.equal(h.logged.at(-1).origin, "client");
+      assert.equal(h.logged.at(-1).inquiryId, "");
+      assert.equal(h.logged.at(-1).intentType, intentType);
+      assert.equal(h.logged.at(-1).funnelVersion, 2);
+    }
+  }
+  for (const intentType of ["PRIVATE", "constructor", ["traveler"], {}, undefined]) {
+    await h.post(request({ event: "inquiry_input_start", intentType, funnelVersion: "2" }));
+    assert.ok(!h.logged.at(-1).intentType);
+    assert.equal(h.logged.at(-1).funnelVersion, undefined);
+  }
+  await h.post(request({ event: "page_view", path: "/" }));
+  assert.equal(h.logged.at(-1).funnelVersion, undefined);
+  assert.equal(JSON.stringify([h.captured, h.logged]).includes("PRIVATE"), false);
+});

@@ -1,5 +1,6 @@
 import { normalizeMetricSessionId } from "@/lib/metricSession";
 import {
+  currentFunnelVersion, normalizeFunnelVersion, normalizeMetricIntent,
   normalizeMetricInquiryId, normalizeMetricName, normalizeMetricPath,
   normalizeMetricRoute, normalizeMetricSource
 } from "@/lib/metricDimensions";
@@ -12,7 +13,9 @@ export const localhostMetricEvents = [
   "inquiry_rate_limited",
   "representative_path_start",
   "inquiry_sent",
-  "inquiry_start",
+  "inquiry_start", // Legacy clients emitted this on focus.
+  "inquiry_focus",
+  "inquiry_input_start",
   "inquiry_submit_attempt",
   "inquiry_timing_rejected",
   "inquiry_delivery_fallback",
@@ -33,6 +36,8 @@ export type LocalhostMetricEvent = (typeof localhostMetricEvents)[number];
 
 export type LocalhostMetricPayload = {
   event: LocalhostMetricEvent;
+  funnelVersion?: number;
+  intentType?: string;
   inquiryId?: string;
   metricName?: string;
   path?: string;
@@ -67,6 +72,8 @@ export async function persistLocalhostMetric(
     kind: "localhost_metric", version: 1,
     recordedAt: new Date().toISOString(), origin,
     event: payload.event,
+    funnelVersion: origin === "server" ? currentFunnelVersion : normalizeFunnelVersion(payload.funnelVersion),
+    intentType: normalizeMetricIntent(payload.intentType),
     sessionId: normalizeMetricSessionId(payload.sessionId),
     path: normalizeMetricPath(payload.path),
     route: normalizeMetricRoute(payload.route),
@@ -94,6 +101,8 @@ export async function persistLocalhostMetric(
   const metricName = record.metricName;
   const inquiryId = record.inquiryId;
 
+  if (record.funnelVersion) properties.funnel_version = record.funnelVersion;
+  if (record.intentType) properties.intent_type = record.intentType;
   if (metricName) properties.metric_name = metricName;
   if (inquiryId) properties.inquiry_id = inquiryId;
   if (record.value !== undefined) {

@@ -44,9 +44,13 @@ test("server acceptance has its own authority and normalized reference", async (
   const h = harness({ POSTHOG_API_KEY: "TEST KEY", POSTHOG_HOST: "https://example.test" });
   const sessionId = "04f3afbb-2097-48b1-832e-7e15eea08c03";
   await h.persist({ event: "inquiry_delivery_success", sessionId, path: "/china/shanxi",
-    route: "shanxi", source: "server_action", inquiryId: "LH-2026-10-03-ABCDEF01" }, { origin: "server" });
+    route: "shanxi", intentType: "traveler", source: "server_action", inquiryId: "LH-2026-10-03-ABCDEF01" }, { origin: "server" });
   assert.equal(h.logged[0].origin, "server");
   assert.equal(h.logged[0].route, "Shanxi");
+  assert.equal(h.logged[0].intentType, "traveler");
+  assert.equal(h.logged[0].funnelVersion, 2);
+  assert.equal(h.requests[0].payload.properties.intent_type, "traveler");
+  assert.equal(h.requests[0].payload.properties.funnel_version, 2);
   assert.equal(h.requests[0].payload.properties.inquiry_id, "LH-2026-10-03-ABCDEF01");
   assert.equal(h.requests[0].payload.properties.distinct_id, sessionId);
   assert.equal(JSON.stringify(h.logged).includes("TEST KEY"), false);

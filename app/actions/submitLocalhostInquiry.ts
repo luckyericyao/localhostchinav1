@@ -177,6 +177,7 @@ function logInquiryEvent(
   if (metricEvent) {
     void persistLocalhostMetric({
       event: metricEvent,
+      intentType: details.intentType,
       inquiryId: details.inquiryId,
       path: normalizeMetricPath(details.sourcePage) || "/inquiry",
       route: details.routeContext,

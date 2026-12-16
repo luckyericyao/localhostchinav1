@@ -309,6 +309,8 @@ async function pendingCase(viewport, intentType, outcome, routeContext, flexible
     assert.equal(await page.locator("#inquiry-name").inputValue(), "  PRIVATE PENDING TEST  ");
     assert.equal(await page.locator(`[name="${detailName}"]`).inputValue(), expectedDetail);
     const events = await page.evaluate(() => window.localhostDataLayer || []);
+    const starts = events.filter(({ event }) => event === "inquiry_input_start");
+    assert.deepEqual(starts.map((item) => item.intentType), [intentType], "A retry must not start a second inquiry");
     const telemetry = JSON.stringify(events);
     assert.equal(telemetry.includes(nonce), false);
     for (const value of ["PRIVATE PENDING TEST", "private-pending@example.test", "PRIVATE PENDING INTENT", expectedDetail, expectedReply]) {

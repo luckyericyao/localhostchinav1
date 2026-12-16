@@ -259,8 +259,8 @@ cross-instance storage.
 Use the anonymous session ID with the following events. Never add names, email addresses, notes, passport details, or message bodies to analytics.
 
 - Homepage to route view: distinct sessions with `route_view` after a `page_view` on `/`, divided by distinct eligible sessions with `page_view` on `/`.
-- Route view to inquiry start: sessions with `inquiry_start` after a route view divided by route-view sessions.
-- Inquiry start to direct acceptance: sessions with `inquiry_delivery_success` after `inquiry_start`, divided by inquiry-start sessions. This confirms provider acceptance; it does not prove inbox delivery.
+- For route-to-inquiry conversion, divide sessions with a traveler `inquiry_input_start` after an active route view by all sessions with an active route view.
+- For traveler acceptance, divide sessions with a traveler start followed by a server `inquiry_delivery_success` for that role and a valid reference by sessions with a traveler start. Inbox receipt needs separate evidence.
 - Manual email recovery: sessions with `inquiry_delivery_fallback` are reported separately. A prepared `mailto:` is not a sent inquiry and must not enter the successful-submission numerator.
 - Route selection source: `route_select` is emitted from homepage featured routes, the China route list, and the Routes comparison selector.
 - Inquiry CTA source: `request_route` is emitted from the traveler-facing route, trust, how-it-works, and inquiry entry points with a source label.
@@ -273,7 +273,30 @@ inventing a route. Only the path is included, not URL queries or fragments.
 Run `pnpm run funnel:test` and `pnpm run funnel:check` to verify these handoffs
 on desktop and mobile without submitting a real inquiry.
 
-Record the first 100 valid sessions before changing the target or the event definition. Report the targets from the brief as targets, not as current performance:
+### Reading the input-based funnel
+
+A focus on an editable field records `inquiry_focus`. The first nonblank
+edit to a text field or selection from a list records `inquiry_input_start`.
+The form tracks these steps once per role until it unmounts. Switching roles,
+opening details, checking the representative option, and validation focus
+cannot start an inquiry on their own. If autofill changed fields silently, a
+validated submission records the missing start just before the submit attempt.
+An input event alone cannot establish human intent or lead quality.
+
+Report version 3 samples the first 100 distinct sessions with a recognized
+page view marked `funnelVersion: 2`. The metric log schema remains version 1.
+Only current records enter the sample, including visits without a start.
+Earlier `inquiry_start` records tracked focus. The report excludes them,
+unversioned records and inquiry steps without a recognized role from the
+session funnel and counts those exclusions in `quality.excludedFunnelRecords`.
+The delivery summary still covers unique server references from every role
+and version across the export.
+
+Use `inquiriesByIntent` to compare focus without input, starts, and subsequent
+provider acceptance for travelers, hosts and partners. A single session can
+appear under several roles, so keep the counts separate. A match requires the
+same session and role, but separate drafts within that role are indistinguishable.
+Keep the goals below fixed while reviewing the first 100 valid sessions.
 
 The browser emits `page_view` on each navigation and uses the same opaque
 session ID for route selection, inquiry start, and submission. The server
@@ -298,8 +321,8 @@ operational logs. The shared browser referrer policy is `strict-origin`, so
 inquiry URL parameters are not copied into analytics request headers either.
 
 `pnpm funnel:report` reads a production JSON Lines export from stdin. It reports
-the first 100 observed sessions with a known page view, chronological funnel
-steps, unique server acceptance/recovery references, and data-quality gaps.
+chronological funnel steps, unique server acceptance and recovery references,
+and data-quality gaps.
 It accepts direct metric records or the Vercel CLI `message` envelope. Repeated
 exports are deduplicated; source `smoke`, future routes, legacy unstructured
 messages, and browser-claimed delivery outcomes do not count toward conversion.
@@ -319,8 +342,8 @@ public browser analytics endpoint rejects these event names; use the server
 outcomes for the delivery numerator, rather than client-reported `inquiry_sent`.
 
 - Homepage to route view: at least 25%.
-- Route view to inquiry start: at least 15%.
-- Inquiry start to successful submit: at least 40%.
+- At least 15% of active route-view sessions reach a traveler start.
+- At least 40% of traveler starts reach provider acceptance.
 
 ## Accessibility and performance review
 

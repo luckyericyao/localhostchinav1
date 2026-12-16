@@ -6,7 +6,10 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useReportWebVitals } from "next/web-vitals";
 import { normalizeMetricSessionId } from "@/lib/metricSession";
-import { normalizeAnalyticsUrl, normalizeMetricName, normalizeMetricPath, normalizeMetricRoute, normalizeMetricSource, normalizeWebVital } from "@/lib/metricDimensions";
+import {
+  currentFunnelVersion, normalizeAnalyticsUrl, normalizeMetricIntent, normalizeMetricName,
+  normalizeMetricPath, normalizeMetricRoute, normalizeMetricSource, normalizeWebVital
+} from "@/lib/metricDimensions";
 
 type AnalyticsEvent =
   | "hero_cta"
@@ -14,7 +17,8 @@ type AnalyticsEvent =
   | "inquiry_error"
   | "inquiry_rate_limited"
   | "inquiry_sent"
-  | "inquiry_start"
+  | "inquiry_focus"
+  | "inquiry_input_start"
   | "inquiry_submit_attempt"
   | "representative_path_start"
   | "mailto_fallback"
@@ -28,6 +32,7 @@ type AnalyticsEvent =
   | "web_vital";
 
 type MetricDetails = {
+  intentType?: string;
   metricName?: string;
   path?: string;
   route?: string;
@@ -63,6 +68,8 @@ function sendLocalhostMetric(
 
   const payload = {
     event,
+    funnelVersion: event === "web_vital" ? undefined : currentFunnelVersion,
+    intentType: normalizeMetricIntent(details.intentType),
     metricName: event === "web_vital" ? normalizeMetricName(details.metricName) : "",
     path,
     route: normalizeMetricRoute(details.route),
@@ -74,6 +81,8 @@ function sendLocalhostMetric(
 
   try {
     trackVercelEvent(event, {
+      funnelVersion: payload.funnelVersion ?? null,
+      intentType: payload.intentType ?? null,
       metricName: payload.metricName || null,
       path: payload.path,
       route: payload.route || null,
@@ -92,6 +101,8 @@ function sendLocalhostMetric(
     source: payload.source
   };
 
+  if (payload.funnelVersion) layerPayload.funnelVersion = payload.funnelVersion;
+  if (payload.intentType) layerPayload.intentType = payload.intentType;
   if (payload.metricName) layerPayload.metricName = payload.metricName;
   if (typeof payload.value === "number") layerPayload.value = payload.value;
 
@@ -120,6 +131,7 @@ function sendLocalhostMetric(
 
 export function trackLocalhostEvent(event: AnalyticsEvent, element?: HTMLElement) {
   sendLocalhostMetric(event, {
+    intentType: element?.closest<HTMLElement>("[data-track-intent]")?.dataset.trackIntent,
     route: element?.dataset.trackRoute,
     source: element?.dataset.trackSource
   });
@@ -143,25 +155,8 @@ export function LocalhostAnalytics() {
       if (target && eventName) trackLocalhostEvent(eventName, target);
     }
 
-    function handleFocus(event: FocusEvent) {
-      const target = event.target instanceof Element ? event.target : null;
-      const form = target?.closest<HTMLFormElement>(
-        'form[data-inquiry-form="true"]'
-      );
-
-      if (form && form.dataset.inquiryTracked !== "true") {
-        form.dataset.inquiryTracked = "true";
-        trackLocalhostEvent("inquiry_start", form);
-      }
-    }
-
     document.addEventListener("click", handleClick);
-    document.addEventListener("focusin", handleFocus);
-
-    return () => {
-      document.removeEventListener("click", handleClick);
-      document.removeEventListener("focusin", handleFocus);
-    };
+    return () => document.removeEventListener("click", handleClick);
   }, []);
 
   useEffect(() => {
