@@ -165,6 +165,7 @@ test("route context is only used for traveler reviews", async () => {
   }
   assert.match(mails[2].body, /Route context: shanxi/);
   assert.deepEqual(h.events.map((event) => event.routeContext), ["", "", "", "", "shanxi"]);
+  assert.deepEqual(h.metrics.map((metric) => metric.intentType), ["host", "host", "partner", "partner", "traveler"]);
 });
 
 test("inquiry analytics retain only a known source path, not private URL parameters", async () => {

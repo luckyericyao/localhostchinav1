@@ -51,17 +51,19 @@ try {
   await page.locator("#inquiry-email").fill("private-test@example.test");
   await page.locator("#inquiry-short-note").fill("PRIVATE TEST INTENT");
   await page.waitForFunction(() => window.localhostDataLayer?.some(
-    (event) => event.event === "inquiry_start"
+    (event) => event.event === "inquiry_input_start"
   ));
   const events = await page.evaluate(() => window.localhostDataLayer);
   const session = events.find((event) => event.event === "page_view" && event.path === "/").sessionId;
   assert.match(session, /^[a-f0-9-]{36}$/i);
-  for (const event of ["page_view", "route_select", "route_view", "request_route", "inquiry_start"]) {
+  for (const event of ["page_view", "route_select", "route_view", "request_route", "inquiry_input_start"]) {
     const matches = events.filter((item) => item.event === event);
     assert.ok(matches.length, `Missing ${event}`);
+    assert.ok(matches.every((item) => item.funnelVersion === 2), event);
     assert.ok(matches.every((item) => item.sessionId === session), `${event}: session changed`);
   }
-  assert.equal(events.filter((item) => item.event === "inquiry_start").length, 1);
+  const starts = events.filter((item) => item.event === "inquiry_input_start");
+  assert.deepEqual(starts.map((item) => [item.intentType, item.route]), [["traveler", "Shanxi"]]);
   assert.equal(events.some((item) => item.event === "inquiry_submit_attempt"), false);
   for (const privateValue of ["PRIVATE TEST NAME", "private-test@example.test", "PRIVATE TEST INTENT"]) {
     assert.equal(JSON.stringify([events, metrics]).includes(privateValue), false);
@@ -85,7 +87,7 @@ try {
     assert.equal(await page.locator("form").getAttribute("data-track-source"), "Shanxi route page");
   }
   const subsequentEvents = await page.evaluate(() => window.localhostDataLayer);
-  for (const event of ["page_view", "request_route", "inquiry_start"]) {
+  for (const event of ["page_view", "request_route", "inquiry_input_start"]) {
     assert.equal(subsequentEvents.filter((item) => item.event === event).length,
       events.filter((item) => item.event === event).length);
   }
@@ -94,8 +96,10 @@ try {
   const privateLabel = "private-attribution@example.test";
   await page.goto(`${baseUrl}/inquiry?sourcePage=${encodeURIComponent("/china/shanxi?principal=PRIVATE PRINCIPAL")}&sourceLabel=${encodeURIComponent(privateLabel)}`, { waitUntil: "load" });
   assert.equal(await page.locator("form[data-inquiry-form]").getAttribute("data-track-source"), "Inquiry page");
+  await page.locator("form[data-inquiry-form]:not([inert])").waitFor();
   await page.locator("#inquiry-name").focus();
-  await page.waitForFunction(() => window.localhostDataLayer?.some((item) => item.event === "inquiry_start"));
+  await page.waitForFunction(() => window.localhostDataLayer?.some((item) => item.event === "inquiry_focus"));
+  await page.locator("#inquiry-short-note").fill("PRIVATE NOTE");
   const privateEntryEvents = await page.evaluate(() => window.localhostDataLayer);
   const beacons = await page.evaluate(async () => Promise.all(window.__funnelBeacons.map((data) => data instanceof Blob ? data.text() : String(data))));
   assert.equal(JSON.stringify([privateEntryEvents, metrics, beacons]).includes(privateLabel), false);
@@ -110,6 +114,61 @@ try {
   assert.equal((await referrerRequest).headers().referer, `${new URL(baseUrl).origin}/`);
   console.log("PASS private attribution: no free-form source in form markup or telemetry, automatic URL excludes query/fragment, Referer contains origin only");
 
+  async function checkIntents(width) {
+    await page.goto(baseUrl + "/inquiry", { waitUntil: "load" });
+    await page.locator("form[data-inquiry-form]:not([inert])").waitFor();
+    const choose = (name) => page.getByRole("button", { name, exact: true }).click();
+    const note = page.locator("#inquiry-short-note");
+    const entered = () => page.evaluate(() => window.localhostDataLayer.filter(
+      ({ event }) => event === "inquiry_input_start" || event === "inquiry_start"
+    ).map(({ intentType }) => intentType));
+
+    await choose("Host");
+    await choose("Traveler");
+    await page.locator("#inquiry-name").focus();
+    await page.keyboard.press("Tab");
+    await note.fill("  ");
+    await page.locator(".optional-toggle").click();
+    await page.getByRole("checkbox").check();
+    await page.locator('button[type="submit"]').first().click();
+    await page.locator("#inquiry-error").waitFor();
+    await page.locator('[name="companyWebsite"]').evaluate((input) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "PRIVATE TRAP");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    assert.deepEqual(await entered(), [], "Focus, whitespace, toggles, validation and the bot trap must not start an inquiry");
+    await page.locator('select[name="routeInterest"]').selectOption("Shaolin");
+    assert.deepEqual(await entered(), ["traveler"]);
+    await page.locator("#inquiry-name").fill("PRIVATE NAME");
+    await choose("Host");
+    await note.focus();
+    assert.deepEqual(await entered(), ["traveler"], "Shared name and role selection must not start a host draft");
+    await note.fill("PRIVATE HOST");
+    await choose("Partner");
+    await note.fill("PRIVATE PARTNER");
+    await choose("Host");
+    await note.fill("PRIVATE HOST EDIT");
+    await choose("Traveler");
+    await note.fill("PRIVATE TRAVELER");
+    const roles = ["traveler", "host", "partner"];
+    assert.deepEqual(await entered(), roles);
+    const telemetry = await page.evaluate(async () => ({
+      layer: window.localhostDataLayer,
+      beacons: await Promise.all(window.__funnelBeacons.map(async (blob) => JSON.parse(await blob.text()))),
+      vercel: window.vaq.filter(([kind]) => kind === "event").map(([, item]) => ({ event: item.name, ...item.data }))
+    }));
+    for (const channel of Object.values(telemetry)) {
+      const edits = channel.filter((item) => item.event === "inquiry_input_start");
+      assert.deepEqual(edits.map((item) => item.intentType), roles);
+      assert.ok(edits.every((item) => item.funnelVersion === 2));
+      assert.ok(edits.slice(1).every((item) => !item.route));
+      assert.deepEqual(channel.filter((item) => item.event === "inquiry_focus").map((item) => item.intentType), roles);
+      assert.equal(channel.some((item) => item.event === "inquiry_submit_attempt"), false);
+    }
+    assert.equal(JSON.stringify(telemetry).includes("PRIVATE"), false);
+    console.log("PASS " + width + "px inquiry: focus separate, one start per edited role, no field values in telemetry");
+  }
+
   const activeRoutes = ["shanxi", "shaolin", "huizhou", "shanghai"];
   const paths = ["/", "/china", "/journeys", "/travelers", "/hosts", "/trust",
     "/about", "/how-it-works", "/host-credits",
@@ -122,6 +181,7 @@ try {
 
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {
     await page.setViewportSize(viewport);
+    await checkIntents(viewport.width);
     for (const path of paths) {
       const response = await page.goto(`${baseUrl}${path}`, { waitUntil: "load" });
       assert.equal(response.status(), 200, path);

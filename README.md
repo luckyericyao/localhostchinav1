@@ -236,6 +236,12 @@ For a bounded production export, use the existing authenticated Vercel CLI:
 vercel logs --project localhostglobal --environment production --since 1h --limit 1000 --query localhost_metric --json | pnpm funnel:report
 ```
 
+Report version 3 uses the first 100 sessions with a page view marked
+`funnelVersion: 2`. Only traveler input counts toward route-to-inquiry and
+inquiry-to-acceptance goals. `inquiriesByIntent` separates focus without input,
+starts, and subsequent acceptance by role. Legacy focus-based sessions are
+excluded from conversion. Delivery totals retain all server references.
+
 The report consumes JSON Lines on stdin, accepts direct structured records or
 Vercel records with a JSON `message`, and outputs aggregate counts only. It
 deduplicates repeated exports, excludes marked smoke traffic and future routes,

@@ -35,6 +35,13 @@ type DetailField = {
   type?: "input" | "select" | "textarea";
 };
 
+function isInquiryField(target: EventTarget): target is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement {
+  if (target instanceof HTMLSelectElement) return !target.disabled;
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return false;
+  return !target.disabled && !target.readOnly && target.name !== "companyWebsite" &&
+    (target instanceof HTMLTextAreaElement || target.type === "text" || target.type === "email");
+}
+
 type RoleDraft = { shortNote: string; details: Record<string, string> };
 type DraftAttempt = {
   digest: string;
@@ -369,6 +376,7 @@ export function LocalhostIntakeForm({
   const resultRef = useRef<HTMLDivElement>(null);
   const shortNoteRef = useRef<HTMLTextAreaElement>(null);
   const representativePathTracked = useRef(false);
+  const trackedSteps = useRef(new Set<string>());
   const attempts = useRef<Partial<Record<LocalhostIntentType, DraftAttempt>>>({});
 
   const { shortNote, details } = drafts[activeIntent];
@@ -420,6 +428,13 @@ export function LocalhostIntakeForm({
       else errorRef.current?.focus();
     }
   }, [error, errorField, errorDetail, hasVisibleDetailError, isPending, validationAttempt]);
+
+  function trackStepOnce(step: "inquiry_focus" | "inquiry_input_start", form: HTMLFormElement) {
+    const key = `${activeIntent}:${step}`;
+    if (trackedSteps.current.has(key)) return;
+    trackedSteps.current.add(key);
+    trackLocalhostEvent(step, form);
+  }
 
   function clearSubmissionFeedback() {
     setError("");
@@ -579,6 +594,8 @@ export function LocalhostIntakeForm({
       ].join("\n");
     }
 
+    // Some browser autofill tools update fields without a change event.
+    trackStepOnce("inquiry_input_start", form);
     trackLocalhostEvent("inquiry_submit_attempt", form);
 
     startTransition(async () => {
@@ -663,12 +680,21 @@ export function LocalhostIntakeForm({
       data-inquiry-form="true"
       data-representation-options="optional"
       data-reply-preference="optional"
+      data-track-intent={activeIntent}
       data-track-route={routeContext}
       data-track-source={sourceLabel || sourcePage || "private_inquiry"}
       aria-describedby={error ? "inquiry-error" : undefined}
       inert={!hydrated}
       method="post"
       noValidate
+      onFocus={(event) => {
+        if (isInquiryField(event.target)) trackStepOnce("inquiry_focus", event.currentTarget);
+      }}
+      onChange={(event) => {
+        if (isInquiryField(event.target) && event.target.value.trim()) {
+          trackStepOnce("inquiry_input_start", event.currentTarget);
+        }
+      }}
       onSubmit={handleSubmit}
       ref={formRef}
     >

@@ -1,3 +1,15 @@
+// Separate input-based conversion from older focus-based sessions.
+export const currentFunnelVersion = 2;
+export const metricIntents = ["traveler", "host", "partner"] as const;
+
+export function normalizeMetricIntent(value: unknown) {
+  return metricIntents.find((intent) => intent === value);
+}
+
+export function normalizeFunnelVersion(value: unknown) {
+  return value === currentFunnelVersion ? currentFunnelVersion : undefined;
+}
+
 const metricPaths = new Set([
   "/", "/china", "/journeys", "/travelers", "/hosts", "/trust", "/inquiry",
   "/about", "/how-it-works", "/host-credits", "/china/shanxi", "/china/shaolin",

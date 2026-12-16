@@ -10,7 +10,7 @@ const browser = await chromium.launch({
   headless: true
 });
 
-async function isolatedPage(viewport, path = "/inquiry", blockAnalytics = false) {
+async function isolatedPage(viewport, path = "/inquiry", { blockAnalytics = false, fill = true } = {}) {
   const context = await browser.newContext({ viewport });
   await context.addInitScript(blocked => {
     window.__analyticsTransportFailures = [];
@@ -46,9 +46,12 @@ async function isolatedPage(viewport, path = "/inquiry", blockAnalytics = false)
   });
   const response = await page.goto(`${baseUrl}${path}`, { waitUntil: "load" });
   assert.equal(response.status(), 200);
-  await page.locator("#inquiry-name").fill("PRIVATE CONTENT TEST");
-  await page.locator("#inquiry-email").fill("private-content@example.test");
-  await page.locator("#inquiry-short-note").fill("PRIVATE CONTENT INTENT");
+  await page.locator("form[data-inquiry-form]:not([inert])").waitFor();
+  if (fill) {
+    await page.locator("#inquiry-name").fill("PRIVATE CONTENT TEST");
+    await page.locator("#inquiry-email").fill("private-content@example.test");
+    await page.locator("#inquiry-short-note").fill("PRIVATE CONTENT INTENT");
+  }
   return { context, page, pageErrors, submissions };
 }
 
@@ -414,9 +417,35 @@ async function retryWindowCase() {
   }
 }
 
+async function silentAutofillCase() {
+  const { context, page, submissions } = await isolatedPage(
+    { width: 390, height: 844 }, "/inquiry?type=partner", { fill: false }
+  );
+  try {
+    await page.evaluate(() => {
+      document.getElementById("inquiry-name").value = "PRIVATE AUTOFILL";
+      document.getElementById("inquiry-email").value = "private-autofill@example.test";
+      document.getElementById("inquiry-short-note").value = "PRIVATE INTENT";
+    });
+    await page.locator('button[type="submit"]').first().click();
+    await page.getByText("Synthetic inquiry received.", { exact: true }).waitFor();
+    assert.equal(submissions.length, 1);
+    const events = await page.evaluate(() => window.localhostDataLayer.filter(
+      ({ event }) => ["inquiry_input_start", "inquiry_submit_attempt"].includes(event)
+    ));
+    assert.deepEqual(events.map(({ event, intentType }) => [event, intentType]), [
+      ["inquiry_input_start", "partner"], ["inquiry_submit_attempt", "partner"]
+    ]);
+    assert.doesNotMatch(JSON.stringify(events), /private/i);
+    console.log("PASS silent autofill: one partner start immediately before the intercepted submission");
+  } finally {
+    await context.close();
+  }
+}
+
 async function blockedAnalyticsCase() {
   const { context, page, pageErrors, submissions } = await isolatedPage(
-    { width: 390, height: 844 }, "/inquiry?type=traveler&route=shaolin", true
+    { width: 390, height: 844 }, "/inquiry?type=traveler&route=shaolin", { blockAnalytics: true }
   );
   try {
     await page.locator('button[type="submit"]').first().click();
@@ -440,6 +469,7 @@ async function blockedAnalyticsCase() {
 
 try {
   await retryWindowCase();
+  await silentAutofillCase();
   await blockedAnalyticsCase();
   await routeRoleEntryCase("/inquiry?type=host&route=shaolin", "host");
   await routeRoleEntryCase("/inquiry?type=partner&route=beijing", "partner");
