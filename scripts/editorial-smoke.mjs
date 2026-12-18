@@ -108,17 +108,55 @@ async function inspect(page, path) {
 }
 
 try {
-  for (const viewport of [{ width: 320, height: 568 }, { width: 360, height: 640 }, { width: 375, height: 667 }]) {
+  for (const viewport of [
+    { width: 320, height: 568 }, { width: 360, height: 640 }, { width: 375, height: 667 },
+    { width: 568, height: 320 }, { width: 667, height: 375 }, { width: 740, height: 360 },
+    { width: 844, height: 390 }, { width: 915, height: 412 }, { width: 800, height: 600 },
+    { width: 820, height: 820 }, { width: 1024, height: 600 }, { width: 1366, height: 640 }
+  ]) {
     const narrow = await context({ viewport });
     const page = await narrow.newPage();
     await visit(page, "/journeys");
     await inspect(page, "/journeys");
+    const cards = page.locator(".journey-comparison-card");
+    await cards.locator("img").evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
+    if (viewport.width >= 1021) {
+      const aligned = await cards.evaluateAll((items) => {
+        const tops = items.map((card) => [...card.querySelectorAll("dt")].map((label) => label.getBoundingClientRect().top));
+        return tops.every((row) => row.every((y, i) => Math.abs(y - tops[0][i]) < 1));
+      });
+      assert.ok(aligned, "Corresponding comparison rows must stay aligned when a description wraps");
+    }
     await page.screenshot({ path: new URL(`after-journeys-${viewport.width}x${viewport.height}.png`, artifacts).pathname });
     await page.locator(".journey-photo-credits summary").press("Enter");
     assert.equal(await page.locator(".discovery-photo-credit:visible").count(), 4);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    if (viewport.width === 844) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      const menu = page.locator(".discovery-menu summary");
+      await menu.press("Enter");
+      const panel = page.locator(".discovery-menu-panel");
+      await panel.waitFor();
+      assert.ok(await panel.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        return box.top >= node.closest("header").getBoundingClientRect().bottom - 1 && box.bottom <= innerHeight;
+      }), "The landscape menu must stay below the header and within the screen");
+      await page.keyboard.press("Escape");
+      await panel.waitFor({ state: "hidden" });
+      await cards.last().press("Enter");
+      await page.waitForURL(new URL("/china/shanghai", base).href);
+      assert.equal(await page.locator("h1").innerText(), "Shanghai");
+    }
+    if ([568, 820, 1024].includes(viewport.width)) {
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      assert.ok(await cards.evaluateAll((items) =>
+        document.documentElement.scrollWidth <= innerWidth &&
+        items.every((item) => item.scrollWidth <= item.clientWidth + 1)
+      ), "Enlarged text must fit each route without horizontal scrolling");
+    }
+    observations.push({ path: "/journeys", viewport, result: "pass" });
     await narrow.close();
-    console.log(`PASS /journeys ${viewport.width}px: four routes above the fold, keyboard credits, no horizontal overflow`);
+    console.log(`PASS /journeys ${viewport.width}x${viewport.height}: four routes above the fold, keyboard credits, no horizontal overflow`);
   }
 
   for (const viewport of [

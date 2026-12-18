@@ -82,7 +82,7 @@ export default function JourneysPage() {
                     src={chapter.photograph.src}
                     alt={chapter.imageAlt}
                     fill
-                    sizes="(max-width: 374px) 56px, (max-width: 389px) 68px, (max-width: 720px) 76px, (max-width: 1020px) 50vw, (max-width: 1292px) 25vw, 282px"
+                    sizes="(max-width: 374px) 56px, (max-width: 389px) 68px, (max-width: 720px) 76px, (max-width: 1020px) and (max-height: 819px) 100px, (max-width: 1020px) 50vw, (max-width: 1292px) 25vw, 282px"
                     style={{ objectPosition: "imagePosition" in chapter ? chapter.imagePosition : "center" }}
                   />
                 </span>
