@@ -41,14 +41,16 @@ export type ChinaRoutePageContent = {
   routeNote?: string;
   opens: readonly RouteBlock[];
   rhythm: readonly string[];
-  hostHelps: readonly string[];
-  handles: readonly string[];
+  support: {
+    title: string;
+    example: string;
+    check: string;
+    alternative: string;
+  };
   snapshot: readonly SnapshotItem[];
   gallery?: RouteGallery;
   sampleDay: readonly RouteBlock[];
-  hostChanges: readonly string[];
   themes: readonly string[];
-  practicalNotes: readonly string[];
   fit: {
     question: string;
     guidance: string;
@@ -244,45 +246,31 @@ export function ChinaRoutePage({ route }: ChinaRoutePageProps) {
           </div>
         </section>
 
-        <section className="section section--stone">
-          <div className="section-heading section-heading--center">
-            <p className="eyebrow">Host & Support</p>
-            <h2>Know who joins you, and what is agreed.</h2>
-            <p>
-              Host time, transport, costs, and support are clarified before
-              confirmation. A local host and a driver are separate roles.
-            </p>
-          </div>
-          <div className="support-card-grid support-card-grid--three">
-            <article className="support-detail-card">
-              <h3>Where a host helps</h3>
-              <ul className="clean-list">
-                {route.hostHelps.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </article>
-            <article className="support-detail-card">
-              <h3>What we agree before confirmation</h3>
-              <ul className="clean-list">
-                {[
-                  "When the host joins you, and when you travel independently.",
-                  "Transport arrangements and the separate roles of host and driver.",
-                  "Fees, third-party costs, availability, and cancellation terms.",
-                  "Your point of contact, reply window, and support boundaries."
-                ].map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </article>
-            <article className="support-detail-card">
-              <h3>Practical notes</h3>
-              <ul className="clean-list">
-                {route.practicalNotes.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </article>
+        <section className="section route-support" aria-labelledby="route-support-title">
+          <div className="route-support-inner">
+            <div>
+              <p className="eyebrow">Host &amp; Support · {place}</p>
+              <h2 id="route-support-title">{route.support.title}</h2>
+              <p className="route-support-example">{route.support.example}</p>
+            </div>
+            <dl>
+              <div>
+                <dt>What to check first</dt>
+                <dd>{route.support.check}</dd>
+              </div>
+              <div>
+                <dt>If plans change</dt>
+                <dd>{route.support.alternative}</dd>
+              </div>
+              <div>
+                <dt>Before you confirm</dt>
+                <dd>
+                  Decide when you’d like a host and when you’ll explore on your own.
+                  A driver is arranged separately. Check fees, third-party costs and cancellation terms.
+                  Agree on a contact person, support hours and a reply window.
+                </dd>
+              </div>
+            </dl>
           </div>
         </section>
 

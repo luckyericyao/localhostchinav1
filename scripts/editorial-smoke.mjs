@@ -220,6 +220,16 @@ try {
         assert.ok(rhythm.stacked, path + ": time labels must leave the full line for the description");
         assert.ok(rhythm.height <= viewport.height, path + ": example day must fit a phone screen");
       }
+      const support = page.locator(".route-decision-section + section[aria-labelledby='route-support-title']");
+      assert.equal(await support.count(), 1, path);
+      assert.ok(await support.locator("#route-support-title").isVisible(), path);
+      assert.deepEqual(await support.locator("dt").allTextContents(), ["What to check first", "If plans change", "Before you confirm"], path);
+      assert.ok(await support.evaluate((section) =>
+        section.nextElementSibling?.matches(".final-section") &&
+        section.getBoundingClientRect().height <= innerHeight &&
+        [section, ...section.querySelectorAll("h2, p, dt, dd")].every((item) =>
+          item.getBoundingClientRect().height > 0 && item.scrollWidth <= item.clientWidth + 1)
+      ), path + ": keep host details visible together before the inquiry");
       assert.equal(await links.evaluateAll((items) => items.every((item) =>
         item.getBoundingClientRect().height >= 44 && [...item.children].every((text) => text.scrollWidth <= text.clientWidth))), true, "Continuation link targets and labels must fit");
       if (slug === "shanxi") {

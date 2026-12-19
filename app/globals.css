@@ -2112,11 +2112,13 @@ a.text-link {
   min-height: 620px;
 }
 
+.route-support,
 .route-decision-section {
   padding-bottom: 72px;
   padding-top: 72px;
 }
 
+.route-support-inner,
 .route-decision-shell {
   margin: 0 auto;
   max-width: 1180px;
@@ -2233,6 +2235,48 @@ a.text-link {
 
 .route-alternative .text-link span {
   margin-left: 8px;
+}
+
+.route-support-inner {
+  display: grid;
+  gap: 24px 56px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+
+.route-support h2 {
+  font-size: 3.15rem;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.route-support-example {
+  color: var(--deep-brown);
+  font: 400 1.3rem/1.45 Georgia, "Times New Roman", serif;
+  margin: 20px 0 0;
+  max-width: 42ch;
+}
+
+.route-support dl {
+  margin: 0;
+}
+
+.route-support dl > div {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+.route-support dl > div + div {
+  margin-top: 20px;
+}
+
+.route-support dt {
+  color: var(--deep-brown);
+  font-weight: 600;
+}
+
+.route-support dd {
+  color: var(--warm-gray);
+  margin: 4px 0 0;
 }
 
 .destination-media {
@@ -4710,11 +4754,13 @@ a:focus-visible,
     min-height: 330px;
   }
 
+  .route-support,
   .route-decision-section {
     padding-block: 32px;
     overflow-wrap: anywhere;
   }
 
+  .route-support h2,
   .route-decision-header h2 {
     font-size: 2.45rem;
   }
