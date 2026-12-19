@@ -75,3 +75,19 @@ test("each route explains a concrete choice and points to a different active cha
       ["Best For", "Comfort", "Entry", "Host Role", "Ideal Length", "Pace", "Physical Demand", "Season"]);
   }
 });
+
+test("each host example pairs a local decision with its constraint and an alternative", () => {
+  const cases = {
+    shanxi: [/Yungang/, /open.*steps/i, /Datong.*Yingxian/],
+    shaolin: [/Shaolin/, /training.*permission/i, /Pagoda Forest/],
+    huizhou: [/Hongcun/, /permission.*home/i, /Moon Pond/],
+    shanghai: [/Shanghai/, /private room.*restaurant/i, /hotel/]
+  };
+  for (const [slug, [place, constraint, alternative]] of Object.entries(cases)) {
+    const support = exports.chinaRoutePages[slug].support;
+    assert.ok(support?.title.trim(), slug);
+    assert.match(support.example, place, slug);
+    assert.match(support.check, constraint, slug);
+    assert.match(support.alternative, alternative, slug);
+  }
+});

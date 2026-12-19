@@ -363,22 +363,12 @@ export const chinaRoutePages = {
       "Day 3: Private architecture, village, temple, or food route.",
       "Day 4: Slow return, reflection, and optional extension."
     ],
-    hostHelps: [
-      "Cultural context",
-      "Route timing",
-      "Food ordering",
-      "Translation and local communication",
-      "Avoiding superficial tourist traps",
-      "Understanding why the sites matter"
-    ],
-    handles: [
-      "Private route shaping",
-      "Trusted local host matching",
-      "Transport rhythm and road timing",
-      "Food, payment, and communication support",
-      "Site context without a group-tour script",
-      "Optional extensions when the route needs more time"
-    ],
+    support: {
+      title: "A morning at Yungang",
+      example: "A host can help you compare carvings in two caves at Yungang, then join you for noodles in Datong. You might prefer the afternoon to yourself.",
+      check: "Ask which caves are open and how many steps the walk involves.",
+      alternative: "If you need more time at the caves, stay in Datong and leave Yingxian for another day."
+    },
     snapshot: [
       { label: "Ideal Length", value: "4–6 days" },
       { label: "Entry", value: "Taiyuan or Datong" },
@@ -439,21 +429,7 @@ export const chinaRoutePages = {
         copy: "Over dinner, trace tomorrow’s drive with your host and decide where you’d like more time on foot."
       }
     ],
-    hostChanges: [
-      "Helps decide which old sites deserve time and which can be skipped.",
-      "Explains the difference between Buddhist cave art, timber architecture, merchant culture, and everyday northern life.",
-      "Keeps road days grounded with food, rest, timing, and local communication."
-    ],
     themes: ["Timber halls", "Buddhist sculpture", "Merchant courtyards"],
-    practicalNotes: [
-      "Some days involve meaningful road time between sites.",
-      "Winter can feel stark and powerful; spring and autumn are easier for pacing.",
-      "Popular sites need timing around crowds and local traffic.",
-      "Older structures, steps, and uneven surfaces can affect walking intensity.",
-      "A private car is usually the calmest way to hold the route together.",
-      "Local road conditions, opening hours, and weather may change the day.",
-      "Better hotel comfort may sit away from the quietest historical texture."
-    ],
     fit: {
       question: "Is the drive south worth it?",
       guidance: "Stay in Datong to linger at the Yungang caves. For timber architecture, drive south to Yingxian’s wooden pagoda and save a day for Jinci near Taiyuan.",
@@ -501,22 +477,12 @@ export const chinaRoutePages = {
       "Day 3: Songshan paths, practice culture, and slower observation.",
       "Day 4: Morning reflection, optional extension, return."
     ],
-    hostHelps: [
-      "Temple context",
-      "Local pacing",
-      "Training culture interpretation",
-      "Food and transport rhythm",
-      "Translation and etiquette",
-      "Avoiding performance-heavy tourist energy"
-    ],
-    handles: [
-      "Private route shaping around Dengfeng and Songshan",
-      "Trusted host support for temple and mountain context",
-      "Timing that avoids loud performance energy where possible",
-      "Transport, food, payment, and practical local support",
-      "Interpretation of practice culture with restraint",
-      "Optional quiet extensions for more time in the mountains"
-    ],
+    support: {
+      title: "Inside the monastery",
+      example: "At Shaolin, a host can explain the place of Chan in martial practice and help you ask where photography is welcome.",
+      check: "Watching a training session requires separate permission. Ask before setting aside time for it.",
+      alternative: "If training is closed to visitors, walk to the Pagoda Forest with your host and compare the towers."
+    },
     snapshot: [
       { label: "Ideal Length", value: "3–5 days" },
       { label: "Entry", value: "Zhengzhou or Luoyang" },
@@ -577,21 +543,7 @@ export const chinaRoutePages = {
         copy: "Back in Dengfeng, check the mountain weather with your host before choosing a path on Songshan for tomorrow."
       }
     ],
-    hostChanges: [
-      "Separates living practice culture from staged martial tourism.",
-      "Helps read temple etiquette, Chan language, practice rhythm, and mountain pacing.",
-      "Shapes the day around quiet observation rather than constant performance."
-    ],
     themes: ["Monastery life", "Martial arts", "Songshan walks"],
-    practicalNotes: [
-      "The area can become crowded around holidays and school travel periods.",
-      "Mountain paths and temple grounds may involve stairs, stone surfaces, and weather exposure.",
-      "Some practice access requires careful expectation-setting and advance planning.",
-      "A private car is useful for Dengfeng, Songshan, and any Luoyang extension.",
-      "A quiet route should avoid overfilling the day with staged shows.",
-      "Weather, training schedules, and crowd control may change what is possible locally.",
-      "Early mornings often carry the best atmosphere."
-    ],
     fit: {
       question: "How far would you like to walk?",
       guidance: "Walk from the monastery to the Pagoda Forest. Add a day for the Songshan paths if the weather holds. Watching martial arts training requires separate permission.",
@@ -639,22 +591,12 @@ export const chinaRoutePages = {
       "Day 3: Huangshan light, mountain rhythm, or a slower village route.",
       "Day 4: Courtyard morning, reflection, and optional extension."
     ],
-    hostHelps: [
-      "Village context",
-      "Tea and food choices",
-      "Route timing around weather and light",
-      "Local etiquette",
-      "Translation and conversation",
-      "Avoiding loud scenic tourism"
-    ],
-    handles: [
-      "Private route shaping through villages, halls, tea, and mountain light",
-      "Trusted local interpretation of clan halls and merchant culture",
-      "Timing around weather, mist, crowds, and slower village rhythm",
-      "Transport, meals, payments, and practical communication",
-      "Context that keeps Huangshan from becoming only a scenic checklist",
-      "Optional extensions for tea, architecture, or quieter lanes"
-    ],
+    support: {
+      title: "At a courtyard door",
+      example: "In Hongcun, a host can point out how a doorway frames the courtyard and help you ask a resident about the carvings.",
+      check: "Ask the residents for permission before entering a home or taking photographs. For tea with a family, ask ahead and wait for an invitation.",
+      alternative: "If a visit falls through, follow the water channels back to Moon Pond and look at the houses from the lanes."
+    },
     snapshot: [
       { label: "Ideal Length", value: "4–6 days" },
       { label: "Entry", value: "Huangshan or Hangzhou" },
@@ -715,21 +657,7 @@ export const chinaRoutePages = {
         copy: "Take a short walk beside the stream, or settle in for tea as the light fades."
       }
     ],
-    hostChanges: [
-      "Turns white walls and black tiles into social history rather than scenery.",
-      "Reads ancestral halls, clan memory, merchant culture, and the logic of village lanes.",
-      "Adjusts the route around mist, light, tea, crowds, and the slower tempo of the region."
-    ],
     themes: ["Ancestral halls", "Tea and mountains", "Village architecture"],
-    practicalNotes: [
-      "Weather shapes the route; mist can be part of the beauty, not a flaw.",
-      "Some village lanes are narrow, uneven, or best entered slowly.",
-      "Huangshan-related days require crowd timing and physical expectation-setting.",
-      "Tea, halls, and quieter interiors may require advance coordination.",
-      "A private car helps connect villages, tea areas, and mountain access without rushing.",
-      "Rain, mist, local repairs, and village access can change the day.",
-      "The strongest route leaves space between villages rather than stacking stops."
-    ],
     fit: {
       question: "Villages or a mountain day?",
       guidance: "Stay in Hongcun for the waterways, carved doorways and tea. For a walk on Huangshan, set aside a separate day and let the weather decide when to go.",
@@ -779,22 +707,12 @@ export const chinaRoutePages = {
       "Day 3: Food, design, lane texture, business context, or onward route preparation.",
       "Day 4: Optional extension or departure toward Huizhou, Shanxi, Shaolin, Beijing, or Hangzhou."
     ],
-    hostHelps: [
-      "Arrival and payment setup",
-      "Bund architectural and political context",
-      "Private dining selection and ordering",
-      "Transport, apps, and translation",
-      "Discreet after-dark pacing",
-      "Onward route confidence"
-    ],
-    handles: [
-      "Private Shanghai route shaping for international arrivals",
-      "Trusted local host matching for arrival, food, and city reading",
-      "Bund walk timing around weather, light, crowds, jet lag, and traveler energy",
-      "Private-table selection, booking support, ordering, dietary notes, and payment flow",
-      "After-dark ending shaped around comfort, safety, privacy, and taste",
-      "Onward China logistics once the traveler is grounded"
-    ],
+    support: {
+      title: "Dinner after landing",
+      example: "For your first meal in Shanghai, a host can help you read a menu, explain dietary needs in Chinese and order dishes to share.",
+      check: "For a private room, ask the restaurant to confirm availability and any minimum spend before you commit.",
+      alternative: "If your flight runs late, ask about a table near your hotel and save the Bund for tomorrow."
+    },
     snapshot: [
       { label: "Ideal Length", value: "2–4 days" },
       { label: "Entry", value: "Pudong, Hongqiao or rail" },
@@ -855,21 +773,7 @@ export const chinaRoutePages = {
         copy: "Choose a quiet table for dinner. If you’d prefer a private room, your host can check availability in advance."
       }
     ],
-    hostChanges: [
-      "Makes the first 24 hours legible: payment, movement, food, etiquette, and city signals.",
-      "Explains the Bund as architecture, finance, political memory, and river geography instead of a skyline stop.",
-      "Turns dinner and night from “where should we go” into a sequence shaped by taste, privacy, safety, and energy."
-    ],
     themes: ["Riverfront architecture", "Private dining", "City life after dark"],
-    practicalNotes: [
-      "Shanghai is useful as a first China stop before deeper regional routes.",
-      "The Bund walk is best timed around weather, light, crowds, and jet lag.",
-      "Good dining requires taste-fit, privacy needs, dietary notes, and booking lead time.",
-      "After-dark endings should be shaped around comfort, safety, privacy, and discretion.",
-      "Traffic, rain, event schedules, and restaurant availability can change the sequence.",
-      "This route should not become a bar crawl, skyline checklist, or shopping route.",
-      "Shanghai can connect naturally onward to Huizhou, Hangzhou, Beijing, Shanxi, or Shaolin."
-    ],
     fit: {
       question: "What fits on your first evening?",
       guidance: "Walk the Bund before dinner if you land early. After a late arrival, choose a table near your hotel and save the river for tomorrow. A private room depends on availability.",

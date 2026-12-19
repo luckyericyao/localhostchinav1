@@ -245,7 +245,13 @@ for (const path of routes) {
       "Season, comfort and local support",
       "Possible themes",
       "Example Rhythm",
-      "Host &amp; Support"
+      'id="route-support-title"',
+      "Host &amp; Support",
+      "What to check first",
+      "If plans change",
+      "A driver is arranged separately.",
+      "third-party costs and cancellation terms",
+      "support hours and a reply window"
     ];
 
     for (const section of requiredRouteSections) {
