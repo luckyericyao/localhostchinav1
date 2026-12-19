@@ -122,6 +122,8 @@ const retiredEditorialCopy = [
 ];
 
 const retiredRouteHeadings = [
+  "The shape, the trade-offs, and who it suits.",
+  "The Route Can Lean Toward",
   "Choose Another Route If",
   "Compact entry points, held with context.",
   "Local judgment changes what the traveler can read.",
@@ -237,8 +239,11 @@ for (const path of routes) {
     }
 
     const requiredRouteSections = [
-      "The shape, the trade-offs, and who it suits.",
-      "The Route Can Lean Toward",
+      'id="route-fit-title"',
+      'data-track-source="route_fit"',
+      "Compare the four routes",
+      "Season, comfort and local support",
+      "Possible themes",
       "Example Rhythm",
       "Host &amp; Support"
     ];

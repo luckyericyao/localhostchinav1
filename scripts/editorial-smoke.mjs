@@ -263,6 +263,55 @@ try {
     await ctx.close();
   }
 
+  for (const [width, height, javaScriptEnabled] of [[390, 844, true], [1280, 800, false]]) {
+    const ctx = await context({ viewport: { width, height }, javaScriptEnabled });
+    const page = await ctx.newPage();
+    await visit(page, "/journeys");
+    const overview = await page.locator(".journey-comparison-card").evaluateAll((cards) =>
+      Object.fromEntries(cards.map((card) => [card.pathname, [...card.querySelectorAll("dd")].map((fact) => fact.textContent)]))
+    );
+    for (const slug of routes) {
+      const path = "/china/" + slug;
+      await visit(page, path);
+      const fit = page.locator(".route-decision-section");
+      const visible = fit.locator(":scope > .route-decision-shell > dl");
+      assert.deepEqual(await visible.locator("dt").allTextContents(), ["Ideal Length", "Entry", "Pace", "Physical Demand"]);
+      const [length, entry, pace, walking] = await visible.locator("dd").allTextContents();
+      assert.deepEqual([length + " · " + entry, pace], overview[path].slice(1), path);
+      assert.ok(walking.trim());
+      assert.ok(await fit.evaluate((node) => node.getBoundingClientRect().height <= innerHeight), path + ": route fit exceeds one screen");
+      assert.equal(await fit.getByRole("link", { name: "Compare the four routes" }).getAttribute("href"), "/journeys");
+      assert.equal(await fit.locator('a[href^="/inquiry"]').count(), 0);
+      assert.ok(await fit.locator("summary, a").evaluateAll((items) => items.every((item) => item.getBoundingClientRect().height >= 44)));
+      const extra = fit.locator("details dl");
+      assert.equal(await extra.isVisible(), false);
+      await fit.locator("summary").press("Enter");
+      assert.equal(await extra.isVisible(), true);
+      assert.deepEqual(await extra.locator("dt").allTextContents(), ["Comfort", "Season", "Host Role", "Possible themes"]);
+      assert.ok(await fit.evaluate((node) => node.scrollWidth <= node.clientWidth));
+      await fit.locator("summary").press("Space");
+      assert.equal(await extra.isVisible(), false);
+      const link = fit.locator('[data-track-source="route_fit"]');
+      const destination = await link.getAttribute("href");
+      assert.ok(Object.hasOwn(overview, destination) && destination !== path);
+      assert.equal((await link.getAttribute("data-track-route")).toLowerCase(), destination.split("/").at(-1));
+      await link.press("Enter");
+      await page.waitForURL(new URL(destination, base).href);
+      await page.locator('[data-track-source="route_final"]').waitFor();
+      const inquiry = new URL(await page.locator('[data-track-source="route_final"]').getAttribute("href"), base);
+      assert.equal(inquiry.searchParams.get("route"), destination.split("/").at(-1));
+      assert.equal(inquiry.searchParams.get("sourcePage"), destination);
+      if (javaScriptEnabled) {
+        await page.waitForFunction(() => document.activeElement?.id === "main-content");
+        const selections = await page.evaluate(() => window.localhostDataLayer.filter((item) => item.event === "route_select"));
+        assert.deepEqual(selections.map(({ path, source, route }) => [path, source, route.toLowerCase()]),
+          [[path, "route_fit", destination.split("/").at(-1)]]);
+      }
+    }
+    await ctx.close();
+    console.log("PASS " + width + "px: all four route decisions match the comparison, expandable notes and keyboard alternatives preserve the next inquiry");
+  }
+
   for (const options of [{ javaScriptEnabled: false }, { reducedMotion: "reduce" }]) {
     const ctx = await context({ ...options, viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();

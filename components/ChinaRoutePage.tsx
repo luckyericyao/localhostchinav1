@@ -47,12 +47,15 @@ export type ChinaRoutePageContent = {
   gallery?: RouteGallery;
   sampleDay: readonly RouteBlock[];
   hostChanges: readonly string[];
-  variants: readonly RouteBlock[];
+  themes: readonly string[];
   practicalNotes: readonly string[];
-  chooseAnother: readonly string[];
+  fit: {
+    question: string;
+    guidance: string;
+    alternative: (typeof discoveryChapters)[number]["slug"];
+    reason: string;
+  };
   ctaLabel: string;
-  bestFor: readonly string[];
-  notFor: readonly string[];
   final: string;
 };
 
@@ -84,14 +87,32 @@ function routeInquiryContext(route: ChinaRoutePageContent) {
   };
 }
 
+function RouteFacts({ items }: { items: SnapshotItem[] }) {
+  return (
+    <dl className="route-decision-facts">
+      {items.map((item) => (
+        <div key={item.label}>
+          <dt>{item.label}</dt>
+          <dd>{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function ChinaRoutePage({ route }: ChinaRoutePageProps) {
   const inquiry = routeInquiryContext(route);
   const place = route.title.split(" —")[0];
   const chapter = discoveryChapters.find((item) => item.place === place);
   const otherChapters = discoveryChapters.filter((item) => item.place !== place);
-  const decisionFacts = route.snapshot.filter(
-    (item) => item.label !== "Best For"
+  const alternative = otherChapters.find((item) => item.slug === route.fit.alternative);
+  const decisionFacts = route.snapshot.filter(({ label }) =>
+    ["Ideal Length", "Entry", "Pace", "Physical Demand"].includes(label)
   );
+  const planningFacts = [
+    ...route.snapshot.filter(({ label }) => ["Season", "Comfort", "Host Role"].includes(label)),
+    { label: "Possible themes", value: route.themes.join(" · ") }
+  ];
 
   return (
     <>
@@ -185,52 +206,41 @@ export function ChinaRoutePage({ route }: ChinaRoutePageProps) {
           </div>
         </section>
 
-        <section className="section section--stone route-decision-section">
+        <section className="section section--stone route-decision-section" aria-labelledby="route-fit-title">
           <div className="route-decision-shell">
             <header className="route-decision-header">
               <div>
-                <p className="eyebrow">Route Fit</p>
-                <h2>The shape, the trade-offs, and who it suits.</h2>
+                <p className="eyebrow">Route fit · {place}</p>
+                <h2 id="route-fit-title">{route.fit.question}</h2>
               </div>
               <div className="route-decision-intro">
-                <p>
-                  A private route can change. Its basic demands should be clear
-                  before you ask us to shape it.
-                </p>
+                <p>{route.fit.guidance}</p>
                 <Link className="text-link" data-focus-destination href="/journeys">Compare the four routes</Link>
               </div>
             </header>
 
-            <dl className="route-decision-facts">
-              {decisionFacts.map((item) => (
-                <div key={item.label}>
-                  <dt>{item.label}</dt>
-                  <dd>{item.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <RouteFacts items={decisionFacts} />
 
-            <div className="route-fit-grid">
-              <div className="route-fit-column">
-                <p className="eyebrow">Best For</p>
-                <ul className="clean-list">
-                  {route.bestFor.map((item) => <li key={item}>{item}</li>)}
-                </ul>
-              </div>
-              <div className="route-fit-column">
-                <p className="eyebrow">Less Suited To</p>
-                <ul className="clean-list">
-                  {route.notFor.map((item) => <li key={item}>{item}</li>)}
-                </ul>
-              </div>
-            </div>
+            <details className="route-planning">
+              <summary>Season, comfort and local support</summary>
+              <RouteFacts items={planningFacts} />
+            </details>
 
-            <div className="route-emphasis-row">
-              <p className="eyebrow">The Route Can Lean Toward</p>
-              <ul>
-                {route.variants.map((item) => <li key={item.title}>{item.title}</li>)}
-              </ul>
-            </div>
+            {alternative && (
+              <div className="route-alternative">
+                <p>{route.fit.reason}</p>
+                <Link
+                  className="text-link"
+                  data-focus-destination
+                  data-track-event="route_select"
+                  data-track-route={alternative.place}
+                  data-track-source="route_fit"
+                  href={`/china/${alternative.slug}`}
+                >
+                  Explore {alternative.place} <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+            )}
           </div>
         </section>
 
