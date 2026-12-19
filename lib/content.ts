@@ -384,10 +384,10 @@ export const chinaRoutePages = {
       { label: "Entry", value: "Taiyuan or Datong" },
       { label: "Best For", value: "Yungang caves and timber temples" },
       { label: "Pace", value: "Long drives between sites" },
-      { label: "Physical Demand", value: "Moderate steps, road time, uneven older sites" },
-      { label: "Comfort", value: "Hotel comfort and access to older sites need separate planning" },
-      { label: "Season", value: "Spring and autumn for easier pacing; winter for stark atmosphere" },
-      { label: "Host Role", value: "Cultural interpretation at agreed visits and meals" }
+      { label: "Physical Demand", value: "Steps and uneven ground at older sites. Check step-free access in advance." },
+      { label: "Comfort", value: "Check the drive from your hotel to the first temple of the day." },
+      { label: "Season", value: "Spring and autumn for walking. Allow for cold days in winter." },
+      { label: "Host Role", value: "Ask about the carvings at Yungang or the joinery at Yingxian." }
     ],
     gallery: {
       eyebrow: "Shanxi In Detail",
@@ -444,23 +444,7 @@ export const chinaRoutePages = {
       "Explains the difference between Buddhist cave art, timber architecture, merchant culture, and everyday northern life.",
       "Keeps road days grounded with food, rest, timing, and local communication."
     ],
-    variants: [
-      {
-        title: "Ancient Architecture Route",
-        copy:
-          "Timber halls, pagodas, old city walls, and road time arranged for people who want structure and material history."
-      },
-      {
-        title: "Buddhist Northern China Route",
-        copy:
-          "Datong, Yungang, temple roads, and Wutai atmosphere for travelers drawn to spiritual and architectural depth."
-      },
-      {
-        title: "Jin Merchant Route",
-        copy:
-          "Pingyao, family compounds, old finance, vinegar, noodles, and the disciplined taste of inland trade."
-      }
-    ],
+    themes: ["Timber halls", "Buddhist sculpture", "Merchant courtyards"],
     practicalNotes: [
       "Some days involve meaningful road time between sites.",
       "Winter can feel stark and powerful; spring and autumn are easier for pacing.",
@@ -470,22 +454,13 @@ export const chinaRoutePages = {
       "Local road conditions, opening hours, and weather may change the day.",
       "Better hotel comfort may sit away from the quietest historical texture."
     ],
-    chooseAnother: [
-      "Choose Shaolin if you want practice, monastery atmosphere, and mountain discipline.",
-      "Choose Huizhou if you want villages, tea, mist, and softer southern architecture."
-    ],
+    fit: {
+      question: "Is the drive south worth it?",
+      guidance: "Stay in Datong to linger at the Yungang caves. For timber architecture, drive south to Yingxian’s wooden pagoda and save a day for Jinci near Taiyuan.",
+      alternative: "shaolin",
+      reason: "Prefer to explore Buddhist history on foot? Walk from Shaolin Monastery to the Pagoda Forest."
+    },
     ctaLabel: "Shape a Shanxi Route",
-    bestFor: [
-      "Travelers drawn to ancient China",
-      "Architecture and Buddhist culture",
-      "Writers, founders, academics, and thoughtful families",
-      "People comfortable with road time and regional depth"
-    ],
-    notFor: [
-      "Travelers seeking only fast photo stops",
-      "People who want a standardized group route",
-      "Travelers needing minimal road time or step-free access throughout"
-    ],
     final:
       "A Shanxi route is strongest when it has patience: old roads, old structures, local meals, and a host who can help the past feel legible."
   },
@@ -547,10 +522,10 @@ export const chinaRoutePages = {
       { label: "Entry", value: "Zhengzhou or Luoyang" },
       { label: "Best For", value: "Chan Buddhism and martial arts" },
       { label: "Pace", value: "Steps and mountain paths" },
-      { label: "Physical Demand", value: "Moderate stairs, mountain paths, weather exposure" },
-      { label: "Comfort", value: "Comfortable base with temple and mountain textures" },
-      { label: "Season", value: "Early spring and autumn for clearer mountain rhythm" },
-      { label: "Host Role", value: "Context keeper and practice-culture interpreter" }
+      { label: "Physical Demand", value: "Stairs on temple grounds and exposed mountain paths" },
+      { label: "Comfort", value: "A base in Dengfeng leaves room to change the mountain walk." },
+      { label: "Season", value: "Consider spring or autumn for walking on Songshan." },
+      { label: "Host Role", value: "Discuss temple etiquette and the relationship between Chan and martial practice." }
     ],
     gallery: {
       eyebrow: "Around Shaolin",
@@ -607,23 +582,7 @@ export const chinaRoutePages = {
       "Helps read temple etiquette, Chan language, practice rhythm, and mountain pacing.",
       "Shapes the day around quiet observation rather than constant performance."
     ],
-    variants: [
-      {
-        title: "Temple & Mountain Route",
-        copy:
-          "Shaolin atmosphere, Songshan paths, slower temple time, and local interpretation around Dengfeng."
-      },
-      {
-        title: "Practice Culture Route",
-        copy:
-          "A route for martial artists or serious students who want discipline, lineage, repetition, and restraint."
-      },
-      {
-        title: "Family-Friendly Cultural Route",
-        copy:
-          "A quieter way for families to understand temple atmosphere, movement, mountain paths, and practice culture without spectacle."
-      }
-    ],
+    themes: ["Monastery life", "Martial arts", "Songshan walks"],
     practicalNotes: [
       "The area can become crowded around holidays and school travel periods.",
       "Mountain paths and temple grounds may involve stairs, stone surfaces, and weather exposure.",
@@ -633,22 +592,13 @@ export const chinaRoutePages = {
       "Weather, training schedules, and crowd control may change what is possible locally.",
       "Early mornings often carry the best atmosphere."
     ],
-    chooseAnother: [
-      "Choose Shanxi if you want heavier ancient architecture and road-based historical depth.",
-      "Choose Huizhou if you want village quiet, ink landscape, tea, and southern built culture."
-    ],
+    fit: {
+      question: "How far would you like to walk?",
+      guidance: "Walk from the monastery to the Pagoda Forest. Add a day for the Songshan paths if the weather holds. Watching martial arts training requires separate permission.",
+      alternative: "shanxi",
+      reason: "For stone carvings and timber halls, follow the road through Shanxi from Datong to Yingxian."
+    },
     ctaLabel: "Enter Shaolin with Context",
-    bestFor: [
-      "Travelers interested in spiritual culture",
-      "Martial artists who care about context",
-      "People drawn to discipline, silence, and mountain air",
-      "Families or groups who want depth without spectacle"
-    ],
-    notFor: [
-      "People looking for a kung fu show route",
-      "Travelers who want constant entertainment",
-      "Visitors who want the temple reduced to a photo stop"
-    ],
     final:
       "Mountain time and practice set the pace, with a host who knows when context helps and when to leave room for observation."
   },
@@ -710,10 +660,10 @@ export const chinaRoutePages = {
       { label: "Entry", value: "Huangshan or Hangzhou" },
       { label: "Best For", value: "Hongcun, tea and ancestral halls" },
       { label: "Pace", value: "Village walks and tea breaks" },
-      { label: "Physical Demand", value: "Light to moderate walking on stone lanes and mountain paths" },
-      { label: "Comfort", value: "Refined stays where available, rural texture nearby" },
-      { label: "Season", value: "Spring and autumn for village light; mist is welcome year-round" },
-      { label: "Host Role", value: "Village reader, tea companion, architecture interpreter" }
+      { label: "Physical Demand", value: "Uneven stone lanes in the villages. Mountain paths are optional." },
+      { label: "Comfort", value: "Check the walk from the nearest car drop-off to your door." },
+      { label: "Season", value: "Spring and autumn for village walks. Rain can change mountain plans." },
+      { label: "Host Role", value: "Ask how merchant families shaped the courtyards and ancestral halls." }
     ],
     gallery: {
       eyebrow: "Village & Mountain",
@@ -770,23 +720,7 @@ export const chinaRoutePages = {
       "Reads ancestral halls, clan memory, merchant culture, and the logic of village lanes.",
       "Adjusts the route around mist, light, tea, crowds, and the slower tempo of the region."
     ],
-    variants: [
-      {
-        title: "Village & Architecture Route",
-        copy:
-          "Old lanes, ancestral halls, courtyards, streams, and southern architecture held at an intimate pace."
-      },
-      {
-        title: "Tea & Mountain Route",
-        copy:
-          "Tea tables, rural meals, weather, and Huangshan atmosphere without reducing the route to a viewpoint."
-      },
-      {
-        title: "Literati South Route",
-        copy:
-          "For architects, writers, and design-minded travelers drawn to restraint, proportion, ink, and stone."
-      }
-    ],
+    themes: ["Ancestral halls", "Tea and mountains", "Village architecture"],
     practicalNotes: [
       "Weather shapes the route; mist can be part of the beauty, not a flaw.",
       "Some village lanes are narrow, uneven, or best entered slowly.",
@@ -796,22 +730,13 @@ export const chinaRoutePages = {
       "Rain, mist, local repairs, and village access can change the day.",
       "The strongest route leaves space between villages rather than stacking stops."
     ],
-    chooseAnother: [
-      "Choose Shanxi if you want northern weight, Buddhist sites, and older road architecture.",
-      "Choose Shaolin if you want discipline, temple atmosphere, and mountain practice culture."
-    ],
+    fit: {
+      question: "Villages or a mountain day?",
+      guidance: "Stay in Hongcun for the waterways, carved doorways and tea. For a walk on Huangshan, set aside a separate day and let the weather decide when to go.",
+      alternative: "shanghai",
+      reason: "With just two days, try Shanghai’s riverfront and the streets around Wukang Road."
+    },
     ctaLabel: "Begin a Huizhou Chapter",
-    bestFor: [
-      "Travelers drawn to poetic China",
-      "Architects, designers, writers, and cultural travelers",
-      "People who want slow villages and mountain atmosphere",
-      "Diaspora travelers returning with questions"
-    ],
-    notFor: [
-      "Visitors who want only a scenic checklist",
-      "Travelers who dislike slower rural rhythms",
-      "People looking for a loud tourism route"
-    ],
     final:
       "A Huizhou route is strongest when it stays intimate: a lane, a cup of tea, a hall, a mountain cloud, and a host who can explain what the quiet contains."
   },
@@ -875,10 +800,10 @@ export const chinaRoutePages = {
       { label: "Entry", value: "Pudong, Hongqiao or rail" },
       { label: "Best For", value: "The Bund, dinner and a night walk" },
       { label: "Pace", value: "Short walks after your flight" },
-      { label: "Physical Demand", value: "Light to moderate city walking, weather and traffic aware" },
-      { label: "Comfort", value: "High-comfort urban base with local texture nearby" },
+      { label: "Physical Demand", value: "Mostly on foot along the river, with stops for rest" },
+      { label: "Comfort", value: "Choose a first dinner within easy reach of your hotel." },
       { label: "Season", value: "Autumn and spring for easier walking and river light" },
-      { label: "Host Role", value: "Steady arrival lead and city interpreter" }
+      { label: "Host Role", value: "Ask for help with local payments, ordering dinner or onward travel." }
     ],
     gallery: {
       eyebrow: "Three Parts Of Shanghai",
@@ -935,23 +860,7 @@ export const chinaRoutePages = {
       "Explains the Bund as architecture, finance, political memory, and river geography instead of a skyline stop.",
       "Turns dinner and night from “where should we go” into a sequence shaped by taste, privacy, safety, and energy."
     ],
-    variants: [
-      {
-        title: "Composed Arrival",
-        copy:
-          "A soft but structured landing: payments, transport, first table, Bund orientation, and the confidence to continue."
-      },
-      {
-        title: "Table & After-Dark Route",
-        copy:
-          "A more sensory Shanghai: private meals, local ordering, discreet rooms, lane texture, and an ending that avoids obvious spectacle."
-      },
-      {
-        title: "Executive City Reading",
-        copy:
-          "For founders, investors, and executives who need to read the city through movement, meals, business rhythm, urban signals, and the discipline of slowing down."
-      }
-    ],
+    themes: ["Riverfront architecture", "Private dining", "City life after dark"],
     practicalNotes: [
       "Shanghai is useful as a first China stop before deeper regional routes.",
       "The Bund walk is best timed around weather, light, crowds, and jet lag.",
@@ -961,23 +870,13 @@ export const chinaRoutePages = {
       "This route should not become a bar crawl, skyline checklist, or shopping route.",
       "Shanghai can connect naturally onward to Huizhou, Hangzhou, Beijing, Shanxi, or Shaolin."
     ],
-    chooseAnother: [
-      "Choose Shanxi if you want ancient northern weight after Shanghai.",
-      "Choose Huizhou if you want tea, villages, mist, and a softer southern extension.",
-      "Choose Shaolin if you want discipline, temple atmosphere, and mountain practice culture."
-    ],
+    fit: {
+      question: "What fits on your first evening?",
+      guidance: "Walk the Bund before dinner if you land early. After a late arrival, choose a table near your hotel and save the river for tomorrow. A private room depends on availability.",
+      alternative: "huizhou",
+      reason: "With four to six days, head to Huizhou for Hongcun’s waterways and the old houses of Xidi."
+    },
     ctaLabel: "Shape a Shanghai Route",
-    bestFor: [
-      "First-time China travelers who want a polished landing",
-      "Travelers using Shanghai before Huizhou, Shanxi, Shaolin, Beijing, or Hangzhou",
-      "Food-focused guests who value good ordering, privacy, and a well-chosen table",
-      "Founders, executives, families, and cultural travelers balancing arrival, meals, and onward travel"
-    ],
-    notFor: [
-      "Travelers who only want skyline photos",
-      "People looking for nightlife spectacle, club access, or a bar crawl",
-      "Visitors who want Shanghai reduced to shopping, status venues, and obvious luxury"
-    ],
     final:
       "Tell us when you arrive, how much time you have, and what would make the first days easier. We review the Bund walk, dining, evening plans, and onward travel before confirming scope or availability."
   }

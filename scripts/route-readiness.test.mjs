@@ -52,3 +52,26 @@ test("the same three service levels have explicit presence, preparation, and sup
   }
   assert.match(serviceLevels[2].support, /not 24\/7/);
 });
+
+test("each route explains a concrete choice and points to a different active chapter", () => {
+  const routes = exports.chinaRoutePages;
+  const questions = new Set();
+  const choices = {
+    shanxi: /Datong.*Yingxian.*Taiyuan/,
+    shaolin: /Pagoda Forest.*permission/i,
+    huizhou: /Hongcun.*Huangshan.*weather/i,
+    shanghai: /Bund.*dinner.*arrival/i
+  };
+  for (const [slug, route] of Object.entries(routes)) {
+    const { question, guidance, alternative, reason } = route.fit;
+    assert.match(question, /[?]$/);
+    assert.ok(!questions.has(question));
+    questions.add(question);
+    assert.match(guidance, choices[slug]);
+    assert.notEqual(alternative, slug);
+    assert.ok(Object.hasOwn(routes, alternative));
+    assert.ok(reason.trim());
+    assert.deepEqual(Array.from(route.snapshot, (item) => item.label).sort(),
+      ["Best For", "Comfort", "Entry", "Host Role", "Ideal Length", "Pace", "Physical Demand", "Season"]);
+  }
+});
